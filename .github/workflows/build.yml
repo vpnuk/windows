@@ -251,6 +251,13 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+      - name: Check native AmneziaWG protection, tunnel and upgrade/uninstall cleanup
+        timeout-minutes: 20
+        shell: pwsh
+        run: |
+          node tests/awg-native.cjs
+          if ($LASTEXITCODE -ne 0) { throw 'Native AmneziaWG checks failed' }
+
       - name: Sign installer wrappers with eSigner
         if: env.BUILD_SIGNED == 'true'
         shell: pwsh
