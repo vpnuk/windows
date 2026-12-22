@@ -142,6 +142,14 @@ function assertCleaned(owned, unrelated) {
     if (!await check('packaged worker installs the official AmneziaWG engine', () => {
         const result = run('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass',
             '-File', path.join(appDir, 'install-tools', 'awg-install.ps1')]);
+        const logs = path.join(process.env.LOCALAPPDATA, 'VPNUK-AmneziaWG-Recovery');
+        for (const name of ['awg-install.log', 'awg-install-msi.log']) {
+            const file = path.join(logs, name);
+            if (result.status === 0 || !fs.existsSync(file)) continue;
+            const bytes = fs.readFileSync(file);
+            const text = bytes.toString(bytes[0] === 0xff && bytes[1] === 0xfe ? 'utf16le' : 'utf8');
+            console.log(`--- ${name}\n${text.split(/\r?\n/).slice(-30).join('\n')}`);
+        }
         assert([0, 3010].includes(result.status), `exit ${result.status} ${result.stderr}`);
         engine = getAmneziaWGPaths();
     })) return;
