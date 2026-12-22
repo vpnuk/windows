@@ -11,6 +11,9 @@ if (process.env.GITHUB_ACTIONS !== 'true' || process.env.RUNNER_ENVIRONMENT !== 
     process.exit(1);
 }
 process.env.ELECTRON_ENV = 'Dev'; // load the repository PowerShell workers
+// Match an app launched from the desktop: Windows PowerShell must not inherit
+// the PowerShell 7 module path of the CI shell (it hides Get-FileHash).
+delete process.env.PSModulePath;
 
 const assert = require('assert');
 const cp = require('child_process');
