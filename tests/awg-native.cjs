@@ -52,10 +52,11 @@ async function check(name, body) {
         return false;
     }
 }
-function syntheticConfig() {
+// Each live tunnel needs its own address and route.
+function syntheticConfig(address = 252, route = 2) {
     const key = () => crypto.randomBytes(32).toString('base64');
-    return ['[Interface]', `PrivateKey = ${key()}`, 'Address = 10.254.254.252/32', '',
-        '[Peer]', `PublicKey = ${key()}`, 'AllowedIPs = 198.18.0.2/32',
+    return ['[Interface]', `PrivateKey = ${key()}`, `Address = 10.254.254.${address}/32`, '',
+        '[Peer]', `PublicKey = ${key()}`, `AllowedIPs = 198.18.0.${route}/32`,
         'Endpoint = 127.0.0.1:9', ''].join('\r\n');
 }
 
@@ -64,11 +65,15 @@ function syntheticConfig() {
 async function startUnrelatedTunnel() {
     const name = newTunnelName();
     const file = path.join(temporary, `${name}.conf`);
-    fs.writeFileSync(file, syntheticConfig());
+    fs.writeFileSync(file, syntheticConfig(253, 3));
     created.push(name);
     const result = run(engine.exe, ['/installtunnelservice', file]);
     assert.strictEqual(result.status, 0, 'could not install the unrelated tunnel');
-    await waitFor(() => tunnels.serviceState(name) === 4, 'unrelated tunnel did not start');
+    try { await waitFor(() => tunnels.serviceState(name) === 4, 'unrelated tunnel did not start'); }
+    catch (error) {
+        console.log(run(engine.exe, ['/dumplog'], { timeout: 30000 }).stdout?.slice(-3000));
+        throw error;
+    }
     return name;
 }
 async function waitFor(condition, message, timeout = 30000) {
