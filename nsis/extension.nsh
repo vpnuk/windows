@@ -183,6 +183,22 @@ send:
     !insertmacro runWireGuardCleanup "OwnedTunnels"
 !macroend
 
+!macro cleanupVpnukAmneziaWGTunnels
+    InitPluginsDir
+    File /oname=$PLUGINSDIR\awg-uninstall.ps1 "${VPNUK_NSIS_DIRECTORY}\awg-uninstall.ps1"
+    StrCpy $R6 "$SYSDIR\WindowsPowerShell\v1.0\powershell.exe"
+    IfFileExists "$WINDIR\Sysnative\WindowsPowerShell\v1.0\powershell.exe" 0 +2
+    StrCpy $R6 "$WINDIR\Sysnative\WindowsPowerShell\v1.0\powershell.exe"
+    nsExec::ExecToStack /TIMEOUT=120000 '"$R6" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$PLUGINSDIR\awg-uninstall.ps1" -ConfigDirectory "$APPDATA\VPNUK" -LogDirectory "$LOCALAPPDATA\VPNUK-AmneziaWG-Recovery"'
+    Pop $R7
+    Pop $R8
+    ${If} $R7 != 0
+        SetErrorLevel 1
+        MessageBox MB_OK|MB_ICONSTOP "AmneziaWG tunnel cleanup could not be completed. Check:$\r$\n$LOCALAPPDATA\VPNUK-AmneziaWG-Recovery\awg-uninstall.log$\r$\nResult: $R7"
+        Abort
+    ${EndIf}
+!macroend
+
 !macro logWireGuardUninstall MESSAGE
     ; Call with current-user shell context. Preserve scratch registers and
     ; record only uninstall stages/options, never credentials or config keys.
@@ -228,6 +244,7 @@ vpnuk_identity_saved:
         !insertmacro logWireGuardUninstall "Upgrade; preserving shared WireGuard"
         !insertmacro cleanupVpnukTunnels
     ${EndIf}
+    !insertmacro cleanupVpnukAmneziaWGTunnels
     !insertmacro logWireGuardUninstall "Local cleanup returned; starting remote peer cleanup"
     ; No credentials on the command line. Failure/offline/timeout leaves the
     ; durable device-label record for authenticated cleanup after reinstall.

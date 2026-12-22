@@ -39,6 +39,13 @@ exports.wgConfSlug = (serverType, _serverDns) => {
 
 exports.settingsPath = {
     folder: settingsFolder,
+    awgRecoveryFolder: path.join(require('process').env.LOCALAPPDATA || require('process').env.APPDATA || settingsFolder, 'VPNUK-AmneziaWG-Recovery'),
+    awgConfig: tunnelName => {
+        if (typeof tunnelName !== 'string' || !/^vpnuk-awg-[a-f0-9]{32}$/.test(tunnelName)) {
+            throw new Error('Invalid AmneziaWG tunnel identity.');
+        }
+        return path.join(settingsFolder, `${tunnelName}.conf.dpapi`);
+    },
     versions: path.join(settingsFolder, 'versions.json'),
     dns: path.join(settingsFolder, 'dns.json'),
     servers: path.join(settingsFolder, 'servers.json'),
@@ -75,10 +82,14 @@ exports.phoneBookPath = path.resolve(
 
 const VpnType = {
     WireGuard: { label: 'WireGuard' },
+    AmneziaWG: { label: 'AmneziaWG' },
     OpenVPN:   { label: 'OpenVPN' },
     IKEv2:     { label: 'IKEv2' },
 };
 exports.VpnType = VpnType;
+
+exports.optionsAmneziaWGPorts = ['3478', '3480', '19302', '8801']
+    .map(value => ({ value, label: `UDP ${value}${value === '3478' ? ' (Default)' : ''}` }));
 
 exports.optionsAllowedIps = [
     { value: '0.0.0.0/0, ::/0',         label: 'Default',      isCustom: false },
@@ -88,3 +99,4 @@ exports.optionsAllowedIps = [
 ];
 
 exports.WG_AUTH_URL = 'https://clientcp.vpnuk.info/vpnuk/clients/wg_v2_app_api.php';
+exports.AWG_AUTH_URL = exports.WG_AUTH_URL;

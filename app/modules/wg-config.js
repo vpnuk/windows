@@ -3,7 +3,8 @@ const axios = require('axios');
 const fs = require('fs');
 const { settingsPath } = require('./constants');
 const recovery = require('./wg-recovery');
-const { applyWireGuardBypass, bypassPrefixes } = require('./ip-bypass');
+const { bypassPrefixes } = require('./ip-bypass');
+const { resolveEffectiveDns, applyShieldToWireGuardConfig } = require('./shield');
 const primary = 'https://clientcp.vpnuk.info/vpnuk/clients/wg_v2_app_api.php';
 const fallback = 'https://www.serverlistvault.com/wg/config';
 
@@ -94,10 +95,11 @@ async function createConfig(profile) {
     const allowed = details.allowedIps;
     const raw = allowed?.isCustom ? allowed.customValue?.trim() : allowed?.value;
     if (raw && raw !== 'custom') conf = conf.replace(/^AllowedIPs\s*=.*/gm, `AllowedIPs = ${raw}`);
-    conf = applyWireGuardBypass(conf, profile.bypassIps);
+    const effective = resolveEffectiveDns(profile);
+    conf = applyShieldToWireGuardConfig(conf, effective, profile.bypassIps);
     fs.mkdirSync(settingsPath.folder, { recursive: true });
     fs.writeFileSync(file, conf, { encoding: 'utf8', mode: 0o600 });
-    return { file, server: endpointIp(conf) || profile.server?.host || '' };
+    return { file, server: endpointIp(conf) || profile.server?.host || '', effectiveDns: effective };
 }
 
 module.exports = { createConfig, releaseConfig, releasePending, removeLocalConfig, endpointIp, confPath };

@@ -10,6 +10,7 @@ import {
     OvpnDetails,
     WireGuardDetails,
     ConfigEditor,
+    ShieldPanel,
     UserAccountPanel,
 } from '@components';
 import '@components/index.css';
@@ -119,6 +120,7 @@ const Menu = observer(() => {
                         {store.settings.vpnType === VpnType.OpenVPN.label   && <OvpnDetails />}
                         {store.settings.vpnType === VpnType.WireGuard.label && <WireGuardDetails />}
                         {[VpnType.OpenVPN.label, VpnType.WireGuard.label].includes(store.settings.vpnType) && <IpBypassSettings key={profile.id} />}
+                        {store.settings.vpnType === VpnType.AmneziaWG.label && <IpBypassSettings key={profile.id} />}
                     </div>
                 </TabPane>
 
@@ -130,6 +132,10 @@ const Menu = observer(() => {
                         serverDns={profile.server?.dns}
                         reloadKey={profile.wgConfigFetched}
                     />
+                </TabPane>
+
+                <TabPane tab="Shield" key="shield">
+                    <ShieldPanel />
                 </TabPane>
 
                 <TabPane tab="Log" key="log">

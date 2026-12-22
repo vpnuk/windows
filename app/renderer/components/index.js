@@ -20,3 +20,4 @@ export { default as Starting } from './Starting';
 export { default as UpdateInfo } from './UpdateInfo';
 export { default as UserAccountPanel } from './UserAccountPanel';
 export { default as WireGuardDetails } from './WireGuardDetails';
+export { default as ShieldPanel } from './ShieldPanel';

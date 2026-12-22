@@ -20,11 +20,14 @@ class ProfileStore {
     }
 
     getProfiles(vpnType = this.settings.vpnType) {
+        if (!Array.isArray(this.profiles[vpnType]) || !this.profiles[vpnType].length) {
+            this.profiles[vpnType] = [new Profile(`${vpnType} ${defaultProfileName}`, vpnType)];
+        }
         return this.profiles[vpnType];
     }
 
     getProfile(id, vpnType = this.settings.vpnType) {
-        let list =this.profiles[vpnType];
+        let list = this.getProfiles(vpnType);
         return list.find(p => p.id === id) || list[0];
     }
 

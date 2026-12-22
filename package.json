@@ -23,7 +23,7 @@
   "private": true,
   "fs": "empty",
   "scripts": {
-    "test:windows": "node tests/windows-1.3.9.cjs && node tests/windows-1.4.0.cjs",
+    "test:windows": "node tests/windows-1.3.9.cjs && node tests/windows-1.4.0.cjs && node tests/amneziawg-shield.cjs",
     "react-build": "cross-env CI='' react-app-rewired build && node scripts/build-changelog.js",
     "nsis-plugin-copy": "xcopy /e /h /i .\\nsis\\Plugins\\* .\\build\\",
     "dotnet-build": "dotnet build VpnHelper\\VpnHelper.csproj -c Release -o .\\VpnHelper\\bin\\VpnHelper",
@@ -109,6 +109,18 @@
       {
         "from": "nsis/wireguard-uninstall.ps1",
         "to": "install-tools/wireguard-uninstall.ps1"
+      },
+      {
+        "from": "nsis/awg-install.ps1",
+        "to": "install-tools/awg-install.ps1"
+      },
+      {
+        "from": "nsis/awg-protect-config.ps1",
+        "to": "install-tools/awg-protect-config.ps1"
+      },
+      {
+        "from": "nsis/awg-uninstall.ps1",
+        "to": "install-tools/awg-uninstall.ps1"
       },
       {
         "from": "VpnHelper/bin/VpnHelper",

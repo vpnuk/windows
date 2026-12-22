@@ -167,13 +167,16 @@ if (cleanupOnly) {
             }
         } catch { /* best-effort */ }
 
-        // ── WireGuard orphan cleanup ──────────────────────────────────────────
+        // ── WireGuard & AmneziaWG orphan cleanup ──────────────────────────────
         try {
             require('./vpn/WireGuard').cleanupOrphanedTunnels();
             require('./utils/bypass-routes').cleanupBypassRoutes();
         } catch (error) {
             require('electron').dialog.showErrorBox('VPNUK cleanup needs attention', error.message);
         }
+        require('./vpn').cleanupOwnedAmneziaWGTunnels().catch(error => {
+            require('electron').dialog.showErrorBox('VPNUK AmneziaWG cleanup needs attention', error.message);
+        });
 
         // Handle Jump List args passed directly on first launch.
         handleJumpListArgs(process.argv);

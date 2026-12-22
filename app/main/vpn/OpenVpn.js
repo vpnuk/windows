@@ -6,6 +6,7 @@ const { escapeSpaces } = require('../utils/cmd');
 const VpnBase = require('./VpnBase');
 const { windowsArch, executableArch } = require('../../modules/windows-arch');
 const { patchExecutable } = require('../../modules/ovpn-obfuscation');
+const { resolveEffectiveDns } = require('../../modules/shield');
 
 const isDev = process.env.ELECTRON_ENV === 'Dev';
 
@@ -59,12 +60,14 @@ const installOvpnUpdate = file =>
 class OpenVpn extends VpnBase {
     #obfuscate; #port; #protocol; #connectionStatus;
     #connection;
+    #profile;
     // Set to true before killing the process so the close handler knows this
     // was intentional and passes the correct flag to disconnectedHook.
     #intentionalDisconnect = false;
 
     constructor(profile, hooks) {
         super(profile, hooks);
+        this.#profile = profile;
         this.#obfuscate = profile.details.protocol.toLowerCase() === 'obfuscation';
         this.#port = profile.details.port;
         this.#protocol = profile.details.protocol.toLowerCase() === 'tcp' ? 'tcp' : 'udp';
@@ -129,6 +132,12 @@ class OpenVpn extends VpnBase {
             settingsPath.profile,
             `${this._credentials.login}\n${this._credentials.password}`);
 
+        const effectiveDns = resolveEffectiveDns(this.#profile, this._dns.value || []);
+        const shieldActive = effectiveDns.mode === 'shield';
+        const dnsServers = shieldActive
+            ? effectiveDns.dns
+            : (this._dns.value?.length ? this._dns.value : []);
+
         let proc = cp.execFile(
             getOpenVpnExePathSync(this.#obfuscate),
             [
@@ -139,8 +148,13 @@ class OpenVpn extends VpnBase {
                 `--remote\ ${this._server.host}\ ${this.#port}`,
                 `--proto\ ${this.#protocol}`,
                 `--auth-user-pass\ ${escapeSpaces(settingsPath.profile)}`,
-                this._dns.value?.length ? '--redirect-gateway\ def1' : '',
-                this._dns.value?.length ? Array.from(this._dns.value,
+                ...(shieldActive ? [
+                    '--pull-filter ignore "dhcp-option DNS"',
+                    `--route ${effectiveDns.primary} 255.255.255.255 vpn_gateway`,
+                    `--route ${effectiveDns.secondary} 255.255.255.255 vpn_gateway`,
+                ] : []),
+                dnsServers.length ? '--redirect-gateway\ def1' : '',
+                dnsServers.length ? Array.from(dnsServers,
                     addr => `--dhcp-option\ DNS\ ${addr}`).join(' ') : '',
                 this._mtu?.value && `--mssfix\n ${'' + this._mtu.value}`
             ],

@@ -1,6 +1,7 @@
 import { makeAutoObservable, runInAction } from 'mobx';
 import { v4 as uuid } from 'uuid';
 import { optionsMtu, optionsAllowedIps, VpnType } from '@modules/constants.js';
+import { defaultShieldSettings } from '@modules/shield.js';
 
 class Profile {
     id = uuid();
@@ -26,6 +27,7 @@ class Profile {
     userSubscriptions = [];
 
     serverType = 'shared';
+    awgPort = '3478';
     server = {
         host: '',
         label: 'Select server...'
@@ -40,6 +42,7 @@ class Profile {
     };
     bypassIps = [];
     wgConfigFetched = false;
+    shield = defaultShieldSettings();
 
     constructor(label = 'New profile', vpnType = VpnType.OpenVPN.label) {
         makeAutoObservable(this);

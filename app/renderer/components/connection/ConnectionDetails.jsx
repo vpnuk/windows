@@ -3,7 +3,7 @@ import { action } from 'mobx';
 import { observer } from 'mobx-react-lite';
 import { Checkbox, Switch } from 'antd';
 import '@components/index.css';
-import { optionsMtu, optionsAllowedIps, VpnType } from '@modules/constants.js';
+import { optionsMtu, optionsAllowedIps, optionsAmneziaWGPorts, VpnType } from '@modules/constants.js';
 import { ValueSelector } from '@components';
 import { Dns, useStore } from '@domain';
 
@@ -11,6 +11,7 @@ const ConnectionDetails = observer(() => {
     const store   = useStore();
     const profile = store.profiles.currentProfile;
     const isWg    = store.settings.vpnType === VpnType.WireGuard.label;
+    const isAwg   = store.settings.vpnType === VpnType.AmneziaWG.label;
 
     const allowedIps    = profile.details.allowedIps || { ...optionsAllowedIps[0], customValue: '' };
     const isCustomAllowedIps = allowedIps.value === 'custom';
@@ -78,6 +79,17 @@ const ConnectionDetails = observer(() => {
                         onChange={action(value => profile.details.mtu = value)} />
                 </div>
             </div>
+
+            {isAwg && (
+                <div>
+                    <div className="form-titles" style={{ marginBottom: 6 }}>AmneziaWG UDP Port</div>
+                    <ValueSelector
+                        options={optionsAmneziaWGPorts}
+                        value={optionsAmneziaWGPorts.find(o => o.value === String(profile.awgPort || '3478')) || optionsAmneziaWGPorts[0]}
+                        onChange={action(option => { profile.awgPort = option.value; })}
+                    />
+                </div>
+            )}
 
             {/* Allowed IPs — WireGuard only */}
             {isWg && (

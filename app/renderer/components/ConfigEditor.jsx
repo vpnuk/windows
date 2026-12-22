@@ -24,7 +24,20 @@ const writeFile = (path, content) => {
 
 const ConfigEditor = observer(({ vpnType, profileId, serverType, serverDns, reloadKey }) => {
     const isWireGuard = vpnType === VpnType.WireGuard.label;
+    const isAmneziaWG = vpnType === VpnType.AmneziaWG.label;
     const isOpenVPN   = vpnType === VpnType.OpenVPN.label;
+
+    if (isAmneziaWG) {
+        return (
+            <div className="app-notification app-notification--info" style={{ marginTop: 12 }}>
+                <span className="app-notification-icon">ℹ️</span>
+                <div className="app-notification-body">
+                    <h4>Protected AmneziaWG configuration</h4>
+                    <p>VPNUK retrieves this configuration when you connect and protects it for the Windows tunnel service. Private keys are not shown or editable here.</p>
+                </div>
+            </div>
+        );
+    }
 
     if (!isWireGuard && !isOpenVPN) {
         return (

@@ -8,7 +8,9 @@ const {
     getOvpnAdapterNames,
     installOvpnUpdate,
     checkWireGuardInstalled,
-    installWireGuard
+    installWireGuard,
+    checkAmneziaWGInstalled,
+    installAmneziaWG,
 } = require('./vpn');
 const { openLogFileExternal, appendToLog } = require('./utils/logs');
 const {
@@ -31,13 +33,63 @@ const {
 const { enableAutoUpdate } = require('./updater');
 const { bypassPrefixes } = require('../modules/ip-bypass');
 const { installBypassRoutes, cleanupBypassRoutes } = require('./utils/bypass-routes');
+const {
+    SHIELD_STATUS,
+    resolveEffectiveDns,
+    filterBypassForShield,
+    buildDisconnectedShieldState,
+} = require('../modules/shield');
+const { verifyShield } = require('./utils/shield-verifier');
 
 const isDev = process.env.ELECTRON_ENV === 'Dev';
 
 let vpnConnection = null;
+let activeProfile = null;
 let connectionStarting = false;
 let wireGuardInstalling = false;
+let amneziaWGInstalling = false;
 let connectionStartTask = null;
+let shieldGeneration = 0;
+let currentShieldState = null;
+
+function emitShieldStatus(sender, state) {
+    currentShieldState = state;
+    try { sender?.send('shield-status', state); } catch {}
+}
+
+function runShieldVerification(sender, profile, pid, generation) {
+    const effective = resolveEffectiveDns(profile);
+    if (effective.mode !== 'shield') {
+        const state = buildDisconnectedShieldState(profile);
+        emitShieldStatus(sender, state);
+        return;
+    }
+
+    emitShieldStatus(sender, {
+        ...buildDisconnectedShieldState(profile),
+        status: SHIELD_STATUS.applying,
+        appliedMask: effective.shieldMask,
+    });
+
+    verifyShield({
+        shieldSettings: profile.shield,
+        isCancelled: () => generation !== shieldGeneration,
+    }).then(result => {
+        if (!result || generation !== shieldGeneration) return;
+        appendToLog(pid, `Shield: protocol=${profile.vpnType} server=${profile.server?.label || '(none)'} mask=${result.appliedMask} status=${result.status} primary=${result.resolvers.primary?.state} secondary=${result.resolvers.secondary?.state} systemControl=${result.systemControlValid} elapsedMs=${result.elapsedMs}${result.reason ? ` reason=${result.reason}` : ''}`);
+        emitShieldStatus(sender, result);
+    }).catch(err => {
+        if (generation !== shieldGeneration) return;
+        const failed = {
+            ...buildDisconnectedShieldState(profile),
+            status: SHIELD_STATUS.verificationFailed,
+            appliedMask: effective.shieldMask,
+            reason: err.message || 'Shield verification failed.',
+        };
+        appendToLog(pid, `Shield: protocol=${profile.vpnType} mask=${effective.shieldMask} status=${failed.status} reason=${failed.reason}`);
+        emitShieldStatus(sender, failed);
+    });
+}
 
 // ─── Kill-switch crash-recovery state file ────────────────────────────────────
 // Written to disk whenever the kill switch is active so that if the app is
@@ -117,16 +169,54 @@ ipcMain.on('connection-start', async (event, args) => {
     const { profile, gateway, wVpnOptions } = args;
     const { tray } = require('./main');
     const pid = profile.id || 'default';
+    const isAmneziaWG = profile.vpnType === VpnType.AmneziaWG.label;
 
     appendToLog(pid, `=== Connection Start ===`);
-    appendToLog(pid, `profileName  : ${profile.name || '(unnamed)'}`);
+    if (!isAmneziaWG) appendToLog(pid, `profileName  : ${profile.name || '(unnamed)'}`);
     appendToLog(pid, `vpnType      : ${profile.vpnType}`);
     appendToLog(pid, `serverType   : ${profile.serverType}`);
     appendToLog(pid, `server.label : ${profile.server?.label || '(none)'}`);
-    appendToLog(pid, `server.host  : ${profile.server?.host  || '(none)'}`);
-    appendToLog(pid, `server.dns   : ${profile.server?.dns   || '(none)'}`);
+    if (isAmneziaWG) {
+        appendToLog(pid, `udpPort      : ${profile.awgPort || '3478'}`);
+    } else {
+        appendToLog(pid, `server.host  : ${profile.server?.host  || '(none)'}`);
+        appendToLog(pid, `server.dns   : ${profile.server?.dns   || '(none)'}`);
+    }
     appendToLog(pid, `killSwitch   : ${profile.killSwitchEnabled ? 'ON' : 'off'}`);
-    appendToLog(pid, `gateway      : ${gateway || '(unknown)'}`);
+    if (!isAmneziaWG) appendToLog(pid, `gateway      : ${gateway || '(unknown)'}`);
+
+    if (isAmneziaWG && !checkAmneziaWGInstalled()) {
+        if (amneziaWGInstalling) {
+            showMessageBoxOnError(new Error('AmneziaWG engine installation is already running.'), 'AmneziaWG Install', event.sender);
+            return;
+        }
+        if (dialog.showMessageBoxSync({
+            type: 'question',
+            icon: path.join(__dirname, '../assets/icon.png'),
+            title: 'VPNUK — AmneziaWG',
+            message: 'The verified AmneziaWG 3.1.0 tunnel engine is required.\nInstall it now? The standalone AmneziaWG window will remain closed.',
+            buttons: ['Install and Connect', 'Cancel'],
+            cancelId: 1,
+        }) !== 0) return;
+        try {
+            amneziaWGInstalling = true;
+            sendNotification(event.sender, {
+                type: 'info',
+                title: 'Installing AmneziaWG',
+                message: 'Downloading and verifying the official AmneziaWG engine. The standalone app will not be launched.',
+            });
+            const code = await installAmneziaWG();
+            if (![0, 3010].includes(code) || !checkAmneziaWGInstalled()) {
+                throw new Error('AmneziaWG engine installation could not be verified.');
+            }
+        } catch (err) {
+            appendToLog(pid, `AmneziaWG install FAILED — ${err.message}`);
+            showMessageBoxOnError(err, 'AmneziaWG Install Error', event.sender);
+            return;
+        } finally {
+            amneziaWGInstalling = false;
+        }
+    }
 
     // ── IKEv2: auto-install the root certificate if not already present ────────
     if (profile.vpnType === VpnType.IKEv2.label) {
@@ -153,12 +243,16 @@ ipcMain.on('connection-start', async (event, args) => {
     // Flag cleared by disconnectedHook so async IP lookup does not
     // fire tray/UI updates after the user has already disconnected.
     let connectionActive = true;
+    const sessionShieldGen = ++shieldGeneration;
+    activeProfile = profile;
+    const effectiveShield = resolveEffectiveDns(profile);
 
     try {
     bypassPrefixes(profile.bypassIps);
     cleanupBypassRoutes();
-    if ([VpnType.OpenVPN.label, VpnType.WireGuard.label].includes(profile.vpnType)) {
-        installBypassRoutes(profile.bypassIps, gateway);
+    if ([VpnType.OpenVPN.label, VpnType.WireGuard.label, VpnType.AmneziaWG.label].includes(profile.vpnType)) {
+        const safeBypass = filterBypassForShield(profile.bypassIps, effectiveShield);
+        installBypassRoutes(safeBypass, gateway);
     }
     vpnConnection = createVpn(profile, {
         connectedHook: async () => {
@@ -184,6 +278,8 @@ ipcMain.on('connection-start', async (event, args) => {
             tray.setConnectionDetails(profile.vpnType, profile.server.label);
             const { setJumpListStatus } = require('./utils/jumplist');
             setJumpListStatus('connected', profile.vpnType, profile.server.label);
+            runShieldVerification(event.sender, profile, pid, sessionShieldGen);
+            if (isAmneziaWG) return;
             // WireGuard: the tunnel service starts before the kernel completes its
             // handshake and applies the new routing table.  Fetching the public IP
             // too early returns the ISP address instead of the VPN exit IP.
@@ -206,6 +302,9 @@ ipcMain.on('connection-start', async (event, args) => {
         // intentional = false → tunnel dropped unexpectedly (keep internet blocked)
         disconnectedHook: (intentional = true) => {
             connectionActive = false;
+            shieldGeneration++;
+            activeProfile = null;
+            emitShieldStatus(event.sender, buildDisconnectedShieldState(profile));
             try { cleanupBypassRoutes(); }
             catch (error) { showMessageBoxOnError(error, 'Bypass route cleanup', event.sender); }
             appendToLog(pid, `Hook: disconnected (intentional=${intentional})`);
@@ -285,6 +384,22 @@ ipcMain.on('connection-stop', async event => {
 ipcMain.handle('wg-preflight', () => checkWireGuardInstalled()
     ? { success: true }
     : { success: false, error: 'WireGuard is not installed. Install it from Settings and try again.' });
+
+ipcMain.handle('shield-get-status', (_, profile) => {
+    if (currentShieldState && activeProfile && profile && activeProfile.id === profile.id) {
+        return currentShieldState;
+    }
+    return buildDisconnectedShieldState(profile);
+});
+
+ipcMain.on('shield-verify-now', (event, profile) => {
+    if (!vpnConnection || vpnConnection.getConnectionStatus() !== connectionStates.connected || !activeProfile) {
+        emitShieldStatus(event.sender, buildDisconnectedShieldState(profile || activeProfile));
+        return;
+    }
+    const gen = ++shieldGeneration;
+    runShieldVerification(event.sender, activeProfile, activeProfile.id || 'default', gen);
+});
 
 ipcMain.on('dependency-download-error', (event, arg) => {
     showMessageBoxOnError(new Error(arg.message), 'OpenVPN download failed', event.sender);

@@ -45,7 +45,8 @@ export function useConnectAction(profile) {
         pushStep('Connection initialised\u2026');
 
         // ── VPN Account: check subscription status before connecting (all protocols) ─
-        if (!profile.accountType || profile.accountType === 'vpn') {
+        if ((!profile.accountType || profile.accountType === 'vpn')
+            && vpnType !== VpnType.AmneziaWG.label) {
             const { login, password } = profile.credentials || {};
             if (login && password) {
                 pushStep('Checking subscription status\u2026');
@@ -57,8 +58,14 @@ export function useConnectAction(profile) {
             }
         }
 
+        // ── AmneziaWG provisioning runs in the trusted main process ────────────
+        if (vpnType === VpnType.AmneziaWG.label) {
+            pushStep(`Preparing AmneziaWG on UDP port ${profile.awgPort || '3478'}…`);
+            pushStep('Handing off to the AmneziaWG tunnel service…');
+        }
+
         // ── WireGuard ─────────────────────────────────────────────────────────
-        if (vpnType === VpnType.WireGuard.label) {
+        else if (vpnType === VpnType.WireGuard.label) {
             setBusy(true);
 
             let result;
@@ -133,7 +140,9 @@ export function useConnectAction(profile) {
                 ConnectionLogStore.setError(
                     vpnType === VpnType.WireGuard.label
                         ? 'WireGuard could not connect. Please check the Log tab for details.'
-                        : 'Connection failed. Please check your username and password, then try again.'
+                        : vpnType === VpnType.AmneziaWG.label
+                            ? 'AmneziaWG could not connect. Please check the Log tab for details.'
+                            : 'Connection failed. Please check your username and password, then try again.'
                 );
                 clearInterval(pollId);
             } else if (ticks >= maxTicks) {
