@@ -17,7 +17,7 @@ function Invoke-AwgOwnedTunnelCleanup {
     $services = @(Get-Service -Name 'AmneziaWGTunnel$vpnuk-awg-*' -ErrorAction SilentlyContinue)
     foreach ($svc in $services) {
         $svcName = $svc.Name
-        if ($svcName -notmatch '^AmneziaWGTunnel\$vpnuk-awg-[a-f0-9]{32}$') { continue }
+        if ($svcName -notmatch '^AmneziaWGTunnel\$vpnuk-awg-[a-f0-9]{22}$') { continue }
         $regPath = "HKLM:\SYSTEM\CurrentControlSet\Services\$svcName"
         $imagePath = (Get-ItemProperty -Path $regPath -Name ImagePath -ErrorAction SilentlyContinue).ImagePath
         if (-not $imagePath -or $imagePath -notmatch 'amneziawg\.exe' -or $imagePath -notmatch '/tunnelservice') {

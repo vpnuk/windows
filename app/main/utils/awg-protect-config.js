@@ -4,7 +4,7 @@ const cp = require('child_process');
 const fs = require('fs');
 const path = require('path');
 
-function protectConfig(config) {
+function protectConfig(config, tunnel) {
     if (typeof config !== 'string' || !config.trim()) {
         throw new Error('AmneziaWG returned an empty configuration.');
     }
@@ -19,7 +19,7 @@ function protectConfig(config) {
     const powershell = fs.existsSync(nativePowerShell) ? nativePowerShell
         : path.join(root, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
     const result = cp.spawnSync(powershell, [
-        '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', script,
+        '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', script, '-TunnelName', tunnel,
     ], {
         shell: false,
         windowsHide: true,

@@ -29,7 +29,7 @@ const appDir = path.join(process.env.ProgramFiles, 'VPNUK');
 const appExe = path.join(appDir, 'VPNUK.exe');
 const temporary = fs.mkdtempSync(path.join(process.env.RUNNER_TEMP, 'vpnuk-awg-native-'));
 const uninstallLog = path.join(process.env.LOCALAPPDATA, 'VPNUK-AmneziaWG-Recovery', 'awg-uninstall.log');
-const newTunnelName = () => `vpnuk-awg-${crypto.randomBytes(16).toString('hex')}`;
+const newTunnelName = () => `vpnuk-awg-${crypto.randomBytes(11).toString('hex')}`;
 const failures = [];
 const created = [];
 let engine;
@@ -59,39 +59,6 @@ function syntheticConfig() {
         'Endpoint = 127.0.0.1:9', ''].join('\r\n');
 }
 
-// Diagnostic only: a DPAPI blob that records the tunnel name as its
-// description, which .NET ProtectedData cannot do.
-function protectWithName(config, name) {
-    const script = `
-$ErrorActionPreference = 'Stop'
-Add-Type @'
-using System;
-using System.Runtime.InteropServices;
-public static class NamedDpapi {
-    [StructLayout(LayoutKind.Sequential)] public struct Blob { public int Size; public IntPtr Data; }
-    [DllImport("crypt32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
-    static extern bool CryptProtectData(ref Blob input, string description, IntPtr entropy,
-        IntPtr reserved, IntPtr prompt, int flags, out Blob output);
-    public static byte[] Protect(byte[] plain, string name) {
-        var input = new Blob { Size = plain.Length, Data = Marshal.AllocHGlobal(plain.Length) };
-        Marshal.Copy(plain, 0, input.Data, plain.Length);
-        Blob output;
-        // CRYPTPROTECT_UI_FORBIDDEN | CRYPTPROTECT_LOCAL_MACHINE
-        if (!CryptProtectData(ref input, name, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, 5, out output))
-            throw new Exception("CryptProtectData failed");
-        var result = new byte[output.Size];
-        Marshal.Copy(output.Data, result, 0, output.Size);
-        return result;
-    }
-}
-'@
-$plain = [Convert]::FromBase64String([Console]::In.ReadToEnd())
-[Console]::Out.Write([Convert]::ToBase64String([NamedDpapi]::Protect($plain, '${name}')))`;
-    const result = powershell(script, Buffer.from(config).toString('base64'));
-    assert.strictEqual(result.status, 0, result.stderr);
-    return Buffer.from(result.stdout.trim(), 'base64');
-}
-
 // The tunnel outside the VPNUK folder is installed directly, because the app
 // itself refuses to install configs from anywhere else.
 async function startUnrelatedTunnel() {
@@ -111,12 +78,12 @@ async function waitFor(condition, message, timeout = 30000) {
         await new Promise(resolve => setTimeout(resolve, 500));
     }
 }
-async function createOwnedTunnel(useProductProtection) {
+async function createOwnedTunnel() {
     const name = newTunnelName();
     const file = settingsPath.awgConfig(name);
     const config = syntheticConfig();
     fs.mkdirSync(settingsPath.folder, { recursive: true });
-    fs.writeFileSync(file, useProductProtection ? protectConfig(config) : protectWithName(config, name));
+    fs.writeFileSync(file, protectConfig(config, name));
     created.push(name);
     await tunnels.installTunnel(engine.exe, file, name);
     return { name, file };
@@ -159,7 +126,7 @@ function assertCleaned(owned, unrelated) {
 
     await check('app DPAPI protection hides the key and round-trips on this machine', () => {
         const config = syntheticConfig();
-        const blob = protectConfig(config);
+        const blob = protectConfig(config, newTunnelName());
         const key = config.match(/PrivateKey = (\S+)/)[1];
         assert(!blob.includes(key), 'private key is readable in the protected file');
         const result = powershell('Add-Type -AssemblyName System.Security; '
@@ -171,16 +138,9 @@ function assertCleaned(owned, unrelated) {
     });
 
     let owned;
-    const productWorks = await check('AmneziaWG engine starts a tunnel from the app-protected config', async () => {
-        owned = await createOwnedTunnel(true);
+    await check('AmneziaWG engine starts a tunnel from the app-protected config', async () => {
+        owned = await createOwnedTunnel();
     });
-    if (!productWorks) {
-        console.log(run(engine.exe, ['/dumplog']).stdout.split(/\r?\n/).slice(-30).join('\n'));
-        await check('failed tunnel can be removed by the app', () => tunnels.removeTunnel(engine.exe, created[created.length - 1]));
-        await check('diagnostic: engine starts when the DPAPI blob records the tunnel name', async () => {
-            owned = await createOwnedTunnel(false);
-        });
-    }
     if (!owned) return;
     const unrelated = await startUnrelatedTunnel();
 
@@ -192,7 +152,7 @@ function assertCleaned(owned, unrelated) {
     });
 
     await check('silent uninstall removes only the VPNUK AmneziaWG tunnel and config', async () => {
-        const second = await createOwnedTunnel(productWorks);
+        const second = await createOwnedTunnel();
         const uninstallers = fs.readdirSync(appDir).filter(f => /uninstall.*\.exe$/i.test(f));
         assert.strictEqual(uninstallers.length, 1, 'expected one uninstaller');
         // _?= keeps the uninstaller in the foreground so completion is observable.

@@ -166,7 +166,7 @@ test('AWG parser preserves zero S3/S4, unsigned 32-bit H1..H4, and I1..I5 while 
     assert.throws(() => awg.parseConfig(plainWg, '151.236.24.9', '3478'), /incomplete configuration/);
 });
 
-test('AWG preserves stable device_label across port changes/reconnects, never calls delete_config on routine connect, and requires both flags on explicit revocation', async () => {
+test('AWG preserves stable device_label across port changes/reconnects, releases its own registration before a new one, and requires both flags on explicit revocation', async () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vpnuk-awg-test-'));
     const calls = [];
     let deleteReply = { deleted: true, cleanup_confirmed: false };
@@ -183,6 +183,7 @@ test('AWG preserves stable device_label across port changes/reconnects, never ca
     const awg = loadWithMocks('app/modules/awg-config.js', {
         './constants': mockConstants,
         axios: {
+            CancelToken: { source: () => ({ token: {}, cancel() {} }) },
             post: async (url, body) => {
                 const parsed = new URLSearchParams(body);
                 calls.push({ url, action: parsed.get('action'), port: parsed.get('port'), label: parsed.get('device_label'), protocol: parsed.get('protocol') });
@@ -209,11 +210,14 @@ test('AWG preserves stable device_label across port changes/reconnects, never ca
     profile.awgPort = '8801';
     const second = await awg.createConfig(profile);
 
+    // AmneziaWG refuses tunnel names longer than 32 characters.
+    assert(/^[a-zA-Z0-9_=+.-]{1,32}$/.test(first.tunnel), `tunnel name too long: ${first.tunnel}`);
+    assert(/^win-[a-f0-9]{16}$/.test(first.label), 'PC config name must use the win- form');
     assert.strictEqual(first.label, second.label, 'device_label must remain stable across port changes');
-    assert.strictEqual(calls.length, 2);
-    assert(calls.every(c => c.action === 'get_config'), 'routine connect/port-change must never call delete_config');
+    // The first registration was never released, so it is removed before the second.
+    assert.deepStrictEqual(calls.map(c => c.action), ['get_config', 'delete_config', 'get_config']);
     assert.strictEqual(calls[0].port, '3478');
-    assert.strictEqual(calls[1].port, '8801');
+    assert.strictEqual(calls[2].port, '8801');
 
     // Explicit revocation: missing cleanup_confirmed must reject and persist non-secret pending revocation
     await assert.rejects(() => awg.revokeDeviceConfig(profile, '151.236.24.9', first.label), /did not confirm/);
@@ -237,6 +241,64 @@ test('AWG preserves stable device_label across port changes/reconnects, never ca
     fs.rmSync(tmpDir, { recursive: true, force: true });
 });
 
+test('AWG disconnect removes the local and server config, unless the kill switch is blocking the internet', async () => {
+    const released = [];
+    const removed = [];
+    let failures = [];
+    const errors = [];
+    let state = 4;
+    let watcher;
+    const { AmneziaWG } = loadWithMocks('app/main/vpn/AmneziaWG.js', {
+        './VpnBase': class {
+            constructor(profile, hooks) {
+                this._logStream = { write() {}, end() {} };
+                this._errorHook = hooks.errorHook;
+            }
+        },
+        '../../modules/awg-config': {
+            createConfig: async () => ({ tunnel: 'vpnuk-awg-1111111122223333444455', file: 'f', peerKey: 'k' }),
+            cancelProvisioning() {},
+            releaseRegistrations: async profile => { released.push(profile.id); return failures; },
+        },
+        '../utils/awg-tunnels': {
+            installTunnel: async () => {},
+            serviceState: () => state,
+            waitForFreshHandshake: async () => {},
+            removeTunnel: async (exe, tunnel) => { removed.push(tunnel); },
+        },
+        '../utils/awg-engine': { getAmneziaWGPaths: () => ({ exe: 'e', cli: 'c' }) },
+        '../utils/bypass-routes': { cleanupBypassRoutes() {} },
+    });
+    const make = killSwitchEnabled => new AmneziaWG(
+        { id: '11111111-2222-3333-4444-555555555555', killSwitchEnabled },
+        { errorHook: error => errors.push(error.message) });
+
+    const vpn = make(true);
+    await vpn.connect();
+    removed.length = 0;
+    await vpn.disconnect();
+    assert.strictEqual(removed.length, 1, 'local tunnel and config must be removed');
+    assert.strictEqual(released.length, 1, 'server config must be removed on disconnect');
+
+    failures = [new Error('not confirmed')];
+    await make(false).disconnect();
+    assert(errors.some(message => /retried before the next connection/.test(message)), 'a failed removal must be reported');
+
+    const original = global.setInterval;
+    global.setInterval = callback => { watcher = callback; return original(() => {}, 1e9); };
+    try {
+        const dropped = make(true);
+        await dropped.connect();
+        released.length = 0;
+        state = null;
+        watcher();
+        await new Promise(resolve => setImmediate(resolve));
+        assert.strictEqual(released.length, 0, 'removal waits while the kill switch blocks the internet');
+    } finally {
+        global.setInterval = original;
+    }
+});
+
 test('AWG fresh handshake check rejects stale timestamps and wrong peers, accepts fresh expected peer', () => {
     const expectedPeer = makeKey(7);
     const otherPeer = makeKey(8);
@@ -251,16 +313,16 @@ test('AWG fresh handshake check rejects stale timestamps and wrong peers, accept
 
     const startedAt = 1_700_000_000_000;
     stdout = `${expectedPeer}\t0\n`;
-    assert.strictEqual(tunnels.hasFreshHandshake('awg.exe', 'vpnuk-awg-0123456789abcdef0123456789abcdef', expectedPeer, startedAt), false);
+    assert.strictEqual(tunnels.hasFreshHandshake('awg.exe', 'vpnuk-awg-0123456789abcdef012345', expectedPeer, startedAt), false);
 
     stdout = `${expectedPeer}\t${Math.floor(startedAt / 1000) - 60}\n`;
-    assert.strictEqual(tunnels.hasFreshHandshake('awg.exe', 'vpnuk-awg-0123456789abcdef0123456789abcdef', expectedPeer, startedAt), false);
+    assert.strictEqual(tunnels.hasFreshHandshake('awg.exe', 'vpnuk-awg-0123456789abcdef012345', expectedPeer, startedAt), false);
 
     stdout = `${otherPeer}\t${Math.floor(startedAt / 1000) + 5}\n`;
-    assert.strictEqual(tunnels.hasFreshHandshake('awg.exe', 'vpnuk-awg-0123456789abcdef0123456789abcdef', expectedPeer, startedAt), false);
+    assert.strictEqual(tunnels.hasFreshHandshake('awg.exe', 'vpnuk-awg-0123456789abcdef012345', expectedPeer, startedAt), false);
 
     stdout = `${expectedPeer}\t${Math.floor(startedAt / 1000) + 2}\n`;
-    assert.strictEqual(tunnels.hasFreshHandshake('awg.exe', 'vpnuk-awg-0123456789abcdef0123456789abcdef', expectedPeer, startedAt), true);
+    assert.strictEqual(tunnels.hasFreshHandshake('awg.exe', 'vpnuk-awg-0123456789abcdef012345', expectedPeer, startedAt), true);
 });
 
 test('Packaging and NSIS uninstall/upgrade hooks include AmneziaWG cleanup without disrupting WireGuard order', () => {

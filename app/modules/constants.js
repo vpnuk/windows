@@ -41,7 +41,7 @@ exports.settingsPath = {
     folder: settingsFolder,
     awgRecoveryFolder: path.join(require('process').env.LOCALAPPDATA || require('process').env.APPDATA || settingsFolder, 'VPNUK-AmneziaWG-Recovery'),
     awgConfig: tunnelName => {
-        if (typeof tunnelName !== 'string' || !/^vpnuk-awg-[a-f0-9]{32}$/.test(tunnelName)) {
+        if (typeof tunnelName !== 'string' || !/^vpnuk-awg-[a-f0-9]{22}$/.test(tunnelName)) {
             throw new Error('Invalid AmneziaWG tunnel identity.');
         }
         return path.join(settingsFolder, `${tunnelName}.conf.dpapi`);

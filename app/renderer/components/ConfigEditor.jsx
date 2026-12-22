@@ -33,7 +33,7 @@ const ConfigEditor = observer(({ vpnType, profileId, serverType, serverDns, relo
                 <span className="app-notification-icon">ℹ️</span>
                 <div className="app-notification-body">
                     <h4>Protected AmneziaWG configuration</h4>
-                    <p>VPNUK retrieves this configuration when you connect and protects it for the Windows tunnel service. Private keys are not shown or editable here.</p>
+                    <p>VPNUK retrieves this configuration when you connect and protects it for the Windows tunnel service. It is removed from this PC and the server when you disconnect. Private keys are not shown or editable here.</p>
                 </div>
             </div>
         );

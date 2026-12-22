@@ -2,7 +2,7 @@
 
 const { connectionStates } = require('../../modules/constants');
 const VpnBase = require('./VpnBase');
-const { createConfig } = require('../../modules/awg-config');
+const { createConfig, cancelProvisioning, releaseRegistrations } = require('../../modules/awg-config');
 const {
     installTunnel,
     serviceState,
@@ -10,6 +10,7 @@ const {
     removeTunnel,
 } = require('../utils/awg-tunnels');
 const { getAmneziaWGPaths } = require('../utils/awg-engine');
+const { tunnelNameForProfile } = require('../../modules/awg-recovery');
 const { cleanupBypassRoutes } = require('../utils/bypass-routes');
 
 class AmneziaWG extends VpnBase {
@@ -20,6 +21,7 @@ class AmneziaWG extends VpnBase {
     #queue = Promise.resolve();
     #pending = 0;
     #logClosed = false;
+    #cancelled = false;
 
     constructor(profile, hooks) {
         super(profile, hooks);
@@ -27,7 +29,7 @@ class AmneziaWG extends VpnBase {
         if (typeof profile.id !== 'string' || !/^[a-f0-9-]{36}$/i.test(profile.id)) {
             throw new Error('Invalid AmneziaWG profile identity.');
         }
-        this.#tunnel = `vpnuk-awg-${profile.id.replace(/-/g, '').toLowerCase()}`;
+        this.#tunnel = tunnelNameForProfile(profile.id);
     }
 
     #serialize(operation) {
@@ -58,12 +60,32 @@ class AmneziaWG extends VpnBase {
         cleanupBypassRoutes();
         this.#status = connectionStates.disconnected;
         this._disconnectedHook?.(intentional);
-        this.#closeLog();
+        if (!intentional && this.#profile.killSwitchEnabled) {
+            this.#log('Server config removal deferred while the kill switch blocks internet access.\n');
+            this.#closeLog();
+            return;
+        }
+        try {
+            const [failure] = await releaseRegistrations(this.#profile);
+            if (failure) {
+                this.#log(`AmneziaWG server config removal failed: ${failure.message}\n`);
+                this._errorHook?.(new Error('Local AmneziaWG config removed. Server-side cleanup could not finish; it will be retried before the next connection.'));
+            }
+        } finally {
+            this.#closeLog();
+        }
+    }
+
+    // Called before disconnect() queues behind a connect that is still waiting.
+    cancel() {
+        this.#cancelled = true;
+        cancelProvisioning();
     }
 
     connect() {
         return this.#serialize(async () => {
             this.#logClosed = false;
+            this.#cancelled = false;
             let paths;
             try {
                 paths = getAmneziaWGPaths();
@@ -74,6 +96,7 @@ class AmneziaWG extends VpnBase {
                 // Recover only this profile's VPNUK-owned tunnel; never touch standard WireGuard.
                 await removeTunnel(paths.exe, this.#tunnel);
                 const config = await createConfig(this.#profile);
+                if (this.#cancelled) throw new Error('AmneziaWG connection cancelled.');
                 if (config.tunnel !== this.#tunnel) {
                     throw new Error('AmneziaWG returned a mismatched local tunnel identity.');
                 }
@@ -101,6 +124,7 @@ class AmneziaWG extends VpnBase {
                     this.#log(`AmneziaWG cleanup needs attention: ${cleanupError.message}\n`);
                     this._errorHook?.(cleanupError);
                 }
+                if (this.#cancelled) return; // the user asked to stop; not an error
                 this._errorHook?.(error);
                 throw error;
             }

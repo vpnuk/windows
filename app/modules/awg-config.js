@@ -201,25 +201,76 @@ function applyOverrides(sections, profile) {
     }
 }
 
+// First-time setup makes the service list, create and download a registration,
+// so allow much longer than an ordinary request.
+const PROVISIONING_TIMEOUT_MS = 60000;
+const PROVISIONING_ERRORS = {
+    400: 'The VPNUK service did not accept the AmneziaWG server, port or device details.',
+    401: 'Your VPN username or password was not accepted.',
+    403: 'This VPN account cannot use this server. Check that the subscription is active and, for a dedicated IP, that you selected its assigned server.',
+    409: 'This account has reached its AmneziaWG device limit, or the server is busy with another request for it.',
+    503: 'AmneziaWG setup is temporarily unavailable on this server. Try again shortly.',
+};
+let pendingProvisioning = null;
+
+function cancelProvisioning() {
+    pendingProvisioning?.cancel('cancelled');
+}
+
+// The service's own explanation, without control characters or credentials.
+function serverReason(data, profile) {
+    if (typeof data?.error !== 'string') return '';
+    let text = data.error.replace(/[\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, 200);
+    for (const secret of [profile.credentials?.password, profile.credentials?.login]) {
+        if (secret) text = text.split(secret).join('[hidden]');
+    }
+    return text ? ` The server said: ${text}` : '';
+}
+
+function provisioningError(error, profile) {
+    if (error.response) {
+        const { status, data } = error.response;
+        const message = PROVISIONING_ERRORS[status] || 'AmneziaWG setup failed.';
+        return new Error(`${message} (HTTP ${status})${serverReason(data, profile)}`);
+    }
+    if (error.code === 'ECONNABORTED') {
+        return new Error('The VPNUK AmneziaWG service did not answer within 60 seconds. Try again.');
+    }
+    return new Error('Could not reach the VPNUK AmneziaWG provisioning service.');
+}
+
 async function createConfig(profile) {
     bypassPrefixes(profile.bypassIps);
     const label = recovery.deviceLabel();
     const tunnel = recovery.tunnelNameForProfile(profile.id);
     const params = buildRequest(profile, label);
+    // Remove anything an earlier session could not, before asking for new keys.
+    // A failure is kept for the next attempt and must not block connecting.
+    await releaseRegistrations(profile);
+    // Recorded before the request: the server may register this PC even if the
+    // reply is lost, the user cancels or the app is closed.
+    const server = profile.server.host;
+    const added = recovery.rememberPendingRevocation(server, label, profile.id);
     let response;
+    const cancel = axios.CancelToken.source();
+    pendingProvisioning = cancel;
     try {
         response = await axios.post(AWG_AUTH_URL, params.toString(), {
             headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            timeout: 15000,
+            timeout: PROVISIONING_TIMEOUT_MS,
+            cancelToken: cancel.token,
         });
     } catch (error) {
-        if (error.response) {
-            throw new Error(`AmneziaWG provisioning failed (HTTP ${error.response.status}).`);
+        // A refused request registers nothing, so there is nothing to remove.
+        if (added && [400, 401, 403, 409].includes(error.response?.status)) {
+            recovery.clearPendingRevocation(server, label, profile.id);
         }
-        throw new Error('Could not reach the VPNUK AmneziaWG provisioning service.');
+        throw provisioningError(error, profile);
+    } finally {
+        pendingProvisioning = null;
     }
     if (!response.data || typeof response.data.config !== 'string' || response.data.error) {
-        throw new Error('The VPNUK AmneziaWG service did not return a valid configuration.');
+        throw new Error(`The VPNUK AmneziaWG service did not return a valid configuration.${serverReason(response.data, profile)}`);
     }
 
     const selectedPort = String(profile.awgPort || '3478');
@@ -234,7 +285,7 @@ async function createConfig(profile) {
     config = applyShieldToWireGuardConfig(config, effective, profile.bypassIps);
 
     const file = settingsPath.awgConfig(tunnel);
-    const encrypted = protectConfig(config);
+    const encrypted = protectConfig(config, tunnel);
     fs.mkdirSync(settingsPath.folder, { recursive: true });
     fs.writeFileSync(file, encrypted, { mode: 0o600 });
     try { recovery.rememberTunnel(tunnel); }
@@ -269,6 +320,7 @@ function buildRevokeRequest(profile, server, label) {
             server: targetServer,
             device_label: targetLabel,
             protocol: 'amneziawg',
+            confirm_peer_removal: '1',
         }),
     };
 }
@@ -282,7 +334,7 @@ async function revokeDeviceConfig(profile, server, label) {
             timeout: 15000,
         });
     } catch (error) {
-        recovery.rememberPendingRevocation(req.server, req.label);
+        recovery.rememberPendingRevocation(req.server, req.label, profile.id);
         if (error.response) {
             throw new Error(`AmneziaWG device removal failed (HTTP ${error.response.status}).`);
         }
@@ -290,11 +342,22 @@ async function revokeDeviceConfig(profile, server, label) {
     }
     const data = response.data;
     if (!data || data.error || data.deleted !== true || data.cleanup_confirmed !== true) {
-        recovery.rememberPendingRevocation(req.server, req.label);
+        recovery.rememberPendingRevocation(req.server, req.label, profile.id);
         throw new Error('AmneziaWG server did not confirm device removal.');
     }
-    recovery.clearPendingRevocation(req.server, req.label);
+    recovery.clearPendingRevocation(req.server, req.label, profile.id);
     return { deleted: true, cleanup_confirmed: true, server: req.server, label: req.label };
+}
+
+// Removes every server registration this profile still has. Returns the failures.
+async function releaseRegistrations(profile) {
+    const failures = [];
+    for (const item of recovery.pendingRevocations()) {
+        if (item.profile !== profile.id) continue;
+        try { await revokeDeviceConfig(profile, item.server, item.label); }
+        catch (error) { failures.push(error); }
+    }
+    return failures;
 }
 
 function removeLocalConfig(tunnel) {
@@ -303,8 +366,10 @@ function removeLocalConfig(tunnel) {
 }
 
 module.exports = {
+    cancelProvisioning,
     createConfig,
     revokeDeviceConfig,
+    releaseRegistrations,
     removeLocalConfig,
     parseConfig,
     serializeConfig,

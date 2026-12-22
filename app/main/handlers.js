@@ -370,6 +370,7 @@ ipcMain.on('connection-start', async (event, args) => {
 });
 
 async function disconnectVpn() {
+    vpnConnection?.cancel?.();
     if (connectionStarting) await connectionStartTask;
     await vpnConnection?.disconnect();
     cleanupBypassRoutes();
