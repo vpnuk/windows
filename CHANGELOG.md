@@ -1,5 +1,25 @@
 # VPNUK for Windows — Changelog
 
+## 1.4.1
+
+### AmneziaWG (new)
+- Added AmneziaWG as a connection type.
+- Added a choice of UDP ports: 3478 (default), 3480, 19302 and 8801.
+- A fresh configuration is created on connection and removed on disconnect.
+- Split tunnelling bypass rules are available for AmneziaWG.
+- Added an AmneziaWG step to setup, with the option to install the AmneziaWG engine.
+- The app also offers to install the engine on first connection if it is missing.
+- Uninstalling or updating VPNUK cleans up its AmneziaWG tunnels.
+
+### VPNUK Shield (new)
+- Added Ad Blocker, Anti-Tracker, Malware Protection and Phishing Protection.
+- Available with OpenVPN, WireGuard and AmneziaWG.
+- Added a status check showing whether filtering is working.
+
+### Menu
+- All tabs now fit on one line without scrolling.
+- Renamed Live Help to Help.
+
 ## 1.4.0
 
 ### IKEv2

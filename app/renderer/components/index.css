@@ -328,6 +328,9 @@
 
 /* ─── Tabs ───────────────────────────────────────────────────────────────── */
 .menu-tabs { margin-top: 8px; }
+/* All six tabs must fit on one line: no 32px antd gap, thin dividers. */
+.menu-tabs .ant-tabs-nav .ant-tabs-tab { margin: 0 !important; }
+.menu-tabs .ant-tabs-nav .ant-tabs-tab + .ant-tabs-tab { border-left: 1px solid var(--border); }
 .menu-tabs .ant-tabs-tab {
     color: var(--text-muted) !important;
     font-size: 12px !important;
@@ -335,7 +338,7 @@
     letter-spacing: 0.06em;
     text-transform: uppercase;
     font-weight: 600;
-    padding: 5px 10px !important;
+    padding: 5px 9px !important;
 }
 .menu-tabs .ant-tabs-tab:hover { color: var(--text) !important; }
 .menu-tabs .ant-tabs-tab-active .ant-tabs-tab-btn { color: var(--primary) !important; }

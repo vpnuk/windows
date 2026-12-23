@@ -147,7 +147,7 @@ const ConnectionButton = observer(() => {
                         <line x1="4.93" y1="19.07" x2="7.76" y2="16.24"/>
                         <line x1="16.24" y1="7.76" x2="19.07" y2="4.93"/>
                     </svg>
-                    Live Help is on hand if you continue to have problems — use the Live Help tab in the app settings or visit vpnuk.net.
+                    Live Help is on hand if you continue to have problems — use the Help tab in the app settings or visit vpnuk.net.
                 </div>
                 </>
             ) : (
