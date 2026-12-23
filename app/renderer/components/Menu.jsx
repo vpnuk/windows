@@ -143,7 +143,7 @@ const Menu = observer(() => {
                     {logMsg && <p role="alert" style={{ color: 'var(--text)' }}>{logMsg}</p>}
                 </TabPane>
 
-                <TabPane tab="Help" key="livehelp">
+                <TabPane tab="Live Help" key="livehelp">
                     <div style={{ paddingTop: 8, display: 'flex', flexDirection: 'column', gap: 6 }}>
                         <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
                             <button

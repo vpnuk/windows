@@ -11,7 +11,7 @@ const Sidebar = observer(({ visible, setVisible }) =>
         placement="left"
         onClose={() => setVisible(false)}
         visible={visible}
-        width={522}
+        width="100%"
         closable
         headerStyle={{ background: '#0d1422', borderBottom: '1px solid #1e2d4a', padding: '12px 16px' }}
         drawerStyle={{ background: '#0d1422' }}

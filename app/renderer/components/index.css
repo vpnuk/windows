@@ -328,7 +328,10 @@
 
 /* ─── Tabs ───────────────────────────────────────────────────────────────── */
 .menu-tabs { margin-top: 8px; }
-/* All six tabs must fit on one line: no 32px antd gap, thin dividers. */
+/* All six tabs share the full width on one line: no 32px antd gap, thin dividers. */
+.menu-tabs .ant-tabs-nav { display: block !important; }
+.menu-tabs .ant-tabs-nav > div:first-child { display: flex; }
+.menu-tabs .ant-tabs-nav .ant-tabs-tab { flex: 1 1 auto; text-align: center; }
 .menu-tabs .ant-tabs-nav .ant-tabs-tab { margin: 0 !important; }
 .menu-tabs .ant-tabs-nav .ant-tabs-tab + .ant-tabs-tab { border-left: 1px solid var(--border); }
 .menu-tabs .ant-tabs-tab {

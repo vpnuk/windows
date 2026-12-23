@@ -16,9 +16,8 @@
 - Available with OpenVPN, WireGuard and AmneziaWG.
 - Added a status check showing whether filtering is working.
 
-### Menu
-- All tabs now fit on one line without scrolling.
-- Renamed Live Help to Help.
+### Interface
+- We have updated the user interface.
 
 ## 1.4.0
 
