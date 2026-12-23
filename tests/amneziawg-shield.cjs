@@ -345,6 +345,15 @@ test('Packaging and NSIS uninstall/upgrade hooks include AmneziaWG cleanup witho
     assert(wgIdx > 0 && awgIdx > wgIdx && remoteIdx > awgIdx, 'AWG cleanup must run in customRemoveFiles between WG local cleanup and remote cleanup');
 });
 
+test('Setup offers AmneziaWG and takes its download link from versions.json with the checksum still pinned', () => {
+    const nsis = fs.readFileSync(path.join(root, 'nsis/extension.nsh'), 'utf8');
+    assert(nsis.includes('Page custom awgPageCreate awgPageLeave'));
+    assert(nsis.match(/Function awgPageLeave[\s\S]*?FunctionEnd/)[0].includes('awg-install.ps1'));
+    const worker = fs.readFileSync(path.join(root, 'nsis/awg-install.ps1'), 'utf8');
+    assert(worker.includes('.windows.amneziawg.$key'));
+    assert(worker.includes('Assert-OfficialMsi $file $entry.Hash'));
+});
+
 // ── VPNUK Shield policy & DNS verifier tests ─────────────────────────────────
 
 test('Shield covers all 16 masks (0..15), never uses .0, and handles Enable All + single toggles', () => {

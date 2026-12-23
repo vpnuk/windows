@@ -35,6 +35,26 @@ function Get-AwgReleaseEntry([string]$Architecture) {
     return $entries[$key]
 }
 
+# versions.json supplies the download location (windows.amneziawg.<key>).
+# The package must still match the pinned checksum above and be signed.
+function Get-AwgDownloadUri([string]$Architecture, [string]$Name) {
+    $key = @{ AMD64 = 'win64'; ARM64 = 'arm64'; X86 = 'win32' }[$Architecture.ToUpperInvariant()]
+    $link = $null
+    try {
+        $response = Invoke-WebRequest -UseBasicParsing -Uri 'https://www.serverlistvault.com/versions.json' -TimeoutSec 15
+        $link = ($response.Content.TrimStart([char]0xFEFF) | ConvertFrom-Json).windows.amneziawg.$key
+    } catch {
+        Write-InstallLog 'versions.json could not be read.'
+    }
+    if (-not $link) {
+        Write-InstallLog 'Using the built-in official AmneziaWG download location.'
+        return 'https://github.com/amnezia-vpn/amneziawg-windows-client/releases/download/3.1.0/' + $Name
+    }
+    if ($link -notmatch '^https://') { throw 'The AmneziaWG link in versions.json must use https.' }
+    Write-InstallLog 'Using the AmneziaWG download location from versions.json.'
+    return [string]$link
+}
+
 function Assert-OfficialMsi([string]$File, [string]$ExpectedHash) {
     $actual = (Get-FileHash -LiteralPath $File -Algorithm SHA256).Hash.ToLowerInvariant()
     if ($actual -ne $ExpectedHash) { throw 'Official AmneziaWG package checksum verification failed.' }
@@ -54,8 +74,8 @@ function Invoke-Install {
         if (-not $architecture) { $architecture = $env:PROCESSOR_ARCHITECTURE }
         $entry = Get-AwgReleaseEntry $architecture
         $file = Join-Path $temporary $entry.Name
-        $uri = 'https://github.com/amnezia-vpn/amneziawg-windows-client/releases/download/3.1.0/' + $entry.Name
         [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+        $uri = Get-AwgDownloadUri $architecture $entry.Name
         Write-InstallLog "Downloading pinned AmneziaWG $($entry.Name)."
         Invoke-WebRequest -UseBasicParsing -Uri $uri -OutFile $file -TimeoutSec 180
         Assert-OfficialMsi $file $entry.Hash

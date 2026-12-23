@@ -274,7 +274,7 @@ vpnuk_identity_saved:
 !define radioBtnClick "!insertmacro radioBtnClick"
 
 ; ────────────────────────────────────────────────────────────────────────────────
-; INSTALL PAGES (OpenVPN + WireGuard)
+; INSTALL PAGES (OpenVPN + WireGuard + AmneziaWG)
 ; ────────────────────────────────────────────────────────────────────────────────
 !macro customPageAfterChangeDir
     !pragma warning disable 6040 ; Disable 'LangString is not set in language table of language <lang>'
@@ -285,6 +285,10 @@ vpnuk_identity_saved:
     LangString wgTitle 1033 "WireGuard"
     LangString wgSubtitle 1033 "WireGuard installation"
     Page custom wgPageCreate wgPageLeave
+
+    LangString awgTitle 1033 "AmneziaWG"
+    LangString awgSubtitle 1033 "AmneziaWG installation"
+    Page custom awgPageCreate awgPageLeave
 
     Var ovpnVersion
     Var ovpnPath
@@ -303,6 +307,11 @@ vpnuk_identity_saved:
     Var wgRadioValue
     Var wgHeight
     Var wgInstallStatus
+
+    Var awgDialog
+    Var awgHwnd
+    Var awgRadioValue
+    Var awgInstallStatus
 
     Function ovpnPageCreate
         ${If} ${Silent}
@@ -587,6 +596,108 @@ vpnuk_identity_saved:
 
             GetDlgItem $0 $hWndParent 1
             EnableWindow $0 1
+        ${EndIf}
+    FunctionEnd
+
+    ; =================== AmneziaWG functions ===================
+
+    Function awgPageCreate
+        ${If} ${Silent}
+            Abort  ; the app offers the install on first AmneziaWG connection
+        ${EndIf}
+        !insertmacro MUI_HEADER_TEXT $(awgTitle) $(awgSubtitle)
+        nsDialogs::Create 1018
+        Pop $awgDialog
+        ${If} $awgDialog == error
+            Abort
+        ${EndIf}
+
+        ; VPNUK supports exactly AmneziaWG 3.1.0 (same rule as the app).
+        StrCpy $R9 "false"
+        IfFileExists "$PROGRAMFILES64\AmneziaWG\awg.exe" 0 awg_detected
+        ClearErrors
+        GetDLLVersion "$PROGRAMFILES64\AmneziaWG\amneziawg.exe" $R2 $R3
+        IfErrors awg_detected
+        IntOp $R4 $R2 >> 16
+        IntOp $R5 $R2 & 0xFFFF
+        IntOp $R6 $R3 >> 16
+        ${If} "$R4.$R5.$R6" == "3.1.0"
+            StrCpy $R9 "true"
+        ${EndIf}
+    awg_detected:
+
+        ${NSD_CreateLabel} 0u 0u 100% 12u "Select AmneziaWG to use:"
+        Pop $awgHwnd
+
+        ${If} $R9 == "true"
+            ${NSD_CreateRadioButton} 12u 12u 100% 12u "Use Existing AmneziaWG 3.1.0"
+            Pop $awgHwnd
+            nsDialogs::SetUserData $awgHwnd "false"
+            ${NSD_OnClick} $awgHwnd awgRadioBtnClick
+            ${NSD_Check} $awgHwnd
+            StrCpy $awgRadioValue "false"
+        ${Else}
+            ${NSD_CreateRadioButton} 12u 24u 100% 12u "Skip (VPNUK will offer it when you first connect)"
+            Pop $awgHwnd
+            nsDialogs::SetUserData $awgHwnd "false"
+            ${NSD_OnClick} $awgHwnd awgRadioBtnClick
+
+            ${NSD_CreateRadioButton} 12u 12u 100% 12u "Install AmneziaWG 3.1.0"
+            Pop $awgHwnd
+            nsDialogs::SetUserData $awgHwnd "true"
+            ${NSD_OnClick} $awgHwnd awgRadioBtnClick
+            ${NSD_Check} $awgHwnd
+            StrCpy $awgRadioValue "true"
+        ${EndIf}
+
+        ${NSD_CreateLabel} 0u 60u 100% 36u ""
+        Pop $awgInstallStatus
+        nsDialogs::Show
+    FunctionEnd
+
+    Function awgRadioBtnClick
+        Pop $awgHwnd
+        nsDialogs::GetUserData $awgHwnd
+        Pop $awgRadioValue
+    FunctionEnd
+
+    Function awgPageLeave
+        ${If} $awgRadioValue != "true"
+            Return
+        ${EndIf}
+        GetDlgItem $0 $hWndParent 1
+        EnableWindow $0 0
+        GetDlgItem $0 $hWndParent 3
+        EnableWindow $0 0
+        GetDlgItem $0 $hWndParent 2
+        EnableWindow $0 0
+        ${NSD_SetText} $awgInstallStatus "Installing AmneziaWG...$\r$\nPlease wait while setup downloads, verifies and installs AmneziaWG."
+        !insertmacro MUI_HEADER_TEXT "AmneziaWG" "Installing AmneziaWG — please wait"
+        System::Call 'user32::UpdateWindow(p $awgInstallStatus)'
+        System::Call 'user32::UpdateWindow(p $hWndParent)'
+
+        ; Same worker the app uses: pinned checksum, signature check, DO_NOT_LAUNCH.
+        InitPluginsDir
+        File /oname=$PLUGINSDIR\awg-install.ps1 "${VPNUK_NSIS_DIRECTORY}\awg-install.ps1"
+        StrCpy $R6 "$SYSDIR\WindowsPowerShell\v1.0\powershell.exe"
+        IfFileExists "$WINDIR\Sysnative\WindowsPowerShell\v1.0\powershell.exe" 0 +2
+        StrCpy $R6 "$WINDIR\Sysnative\WindowsPowerShell\v1.0\powershell.exe"
+        nsExec::ExecToStack /TIMEOUT=480000 '"$R6" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$PLUGINSDIR\awg-install.ps1"'
+        Pop $0
+        Pop $1
+        ${NSD_SetText} $awgInstallStatus ""
+        GetDlgItem $R6 $hWndParent 1
+        EnableWindow $R6 1
+        GetDlgItem $R6 $hWndParent 3
+        EnableWindow $R6 1
+        GetDlgItem $R6 $hWndParent 2
+        EnableWindow $R6 1
+        ${If} $0 == 3010
+            SetRebootFlag true
+            MessageBox MB_OK|MB_ICONEXCLAMATION "AmneziaWG installed. Restart Windows before connecting."
+        ${ElseIf} $0 != 0
+            MessageBox MB_OK "AmneziaWG installation did not complete (result $0).$\nRetry, or choose Skip to continue setup.$\nLog: %LOCALAPPDATA%\VPNUK-AmneziaWG-Recovery\awg-install.log"
+            Abort
         ${EndIf}
     FunctionEnd
 
