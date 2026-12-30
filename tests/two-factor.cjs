@@ -10,6 +10,8 @@ Module._load = function (request, ...rest) {
 const api = require('../app/renderer/components/vpnukUserApi');
 Module._load = load;
 
+// The CI runner's Node predates AbortController; the Electron renderer has it.
+global.AbortController = global.AbortController || class { abort() {} };
 let calls = [];
 const reply = (status, data) => {
     global.fetch = async (url, options) => {
