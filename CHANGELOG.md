@@ -16,6 +16,10 @@
 - Available with OpenVPN, WireGuard and AmneziaWG.
 - Added a status check showing whether filtering is working.
 
+### Two-factor authentication (new)
+- Added two-factor sign-in for User Accounts, using an authenticator app, email code or backup code.
+- Your User Account password is no longer saved on this PC.
+
 ### Interface
 - We have updated the user interface.
 

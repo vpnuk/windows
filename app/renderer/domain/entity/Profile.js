@@ -16,8 +16,8 @@ class Profile {
         password: ''
     };
 
-    // Portal (User Account) email + password — stored separately from VPN credentials
-    userAccount = { email: '', password: '' };
+    // Portal (User Account) email. The account password is never saved.
+    userAccount = { email: '' };
 
     // Populated after a successful User Account sign-in
     // { id, status, isDedicated, type }

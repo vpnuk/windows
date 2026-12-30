@@ -4,6 +4,8 @@ import { createDefaultProfiles } from '../ProfileStore';
 
 function ensureProfileDefaults(profile) {
     if (!profile || typeof profile !== 'object') return profile;
+    // Earlier versions saved the User Account password; remove it on load.
+    if (profile.userAccount) delete profile.userAccount.password;
     if (!profile.awgPort) profile.awgPort = '3478';
     profile.shield = profile.shield
         ? normalizeShieldSettings(profile.shield)
