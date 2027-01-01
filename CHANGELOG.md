@@ -22,7 +22,7 @@
 
 ### Languages (new)
 - Added Spanish, French, German, Italian, Portuguese, Polish, Dutch, Russian, Chinese, Arabic, Hindi, Japanese and Turkish.
-- Added a language menu on the main screen. VPNUK can use your Windows language on first run.
+- Added a language menu on the main screen. On first run, VPNUK offers to use your Windows language.
 
 ### Interface
 - We have updated the user interface.

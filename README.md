@@ -1,20 +1,20 @@
 # VPNUK for Windows
 
-## Version 1.4.0
+## Version 1.4.1
 
-This release fixes IKEv2 connections from within the app and improves account
-and server switching, reconnection and connection error reporting.
+This release adds AmneziaWG, VPNUK Shield, two-factor sign-in for User Accounts
+and 13 more interface languages.
 
-**[Download the signed Windows release](https://github.com/vpnuk/windows/releases/tag/v1.4.0)**
+**[Download the signed Windows release](https://github.com/vpnuk/windows/releases/tag/v1.4.1)**
 
-**[Read the changelog for 1.4.0 and 1.3.9](CHANGELOG.md)**
+**[Read the changelog for 1.4.1, 1.4.0 and 1.3.9](CHANGELOG.md)**
 
 The installer finish screen also links to an offline copy of this changelog,
 while retaining the Run VPNUK checkbox.
 
 ## App overview
 
-Manage OpenVPN, WireGuard and IKEv2 connections, select servers and save named
+Manage OpenVPN, WireGuard, AmneziaWG and IKEv2 connections, select servers and save named
 connection profiles using your VPNUK account.
 
 **[Read the full app overview and version 1.3.9 release notes](RELEASE-1.3.9.md)**
@@ -51,10 +51,10 @@ connection profiles using your VPNUK account.
 
 ### Installing and updating
 
-- Users on 1.3.8 and 1.3.9 can use the in-app updater or install the signed update manually.
-- Choose **[VPNUK-Setup-1.4.0.exe](https://github.com/vpnuk/windows/releases/download/v1.4.0/VPNUK-Setup-1.4.0.exe)** for the full application installer,
+- Users on 1.3.8, 1.3.9 and 1.4.0 can use the in-app updater or install the signed update manually.
+- Choose **[VPNUK-Setup-1.4.1.exe](https://github.com/vpnuk/windows/releases/download/v1.4.1/VPNUK-Setup-1.4.1.exe)** for the full application installer,
   including x64, x86 and ARM64 application packages.
-- **[VPNUK-Web-Setup-1.4.0.exe](https://github.com/vpnuk/windows/releases/download/v1.4.0/VPNUK-Web-Setup-1.4.0.exe)** is the smaller x64 web installer and
+- **[VPNUK-Web-Setup-1.4.1.exe](https://github.com/vpnuk/windows/releases/download/v1.4.1/VPNUK-Web-Setup-1.4.1.exe)** is the smaller x64 web installer and
   downloads its application package during installation.
 - Administrator permission is required. Disconnect the VPN before updating.
 - Installing VPN components can require an internet connection and a Windows restart.

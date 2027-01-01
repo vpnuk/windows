@@ -137,11 +137,11 @@ async function main() {
     assert(!cmd.includes('Remove-VpnConnection'));
     const md = fs.readFileSync(path.join(root, 'CHANGELOG.md'), 'utf8');
     const html = render(md);
-    assert(html.includes('1.4.0') && html.includes('1.3.9'));
+    assert(html.includes('1.4.1') && html.includes('1.4.0') && html.includes('1.3.9'));
     assert(html.includes('</ul>') && !html.includes('<script'));
     assert(render('<script>alert(1)</script>').includes('&lt;script&gt;'));
     const pkg = require('../package.json');
-    assert.equal(pkg.version, '1.4.0');
+    assert.equal(pkg.version, '1.4.1');
     assert(pkg.scripts['react-build'].endsWith('node scripts/build-changelog.js'));
     assert(pkg.build.extraFiles.some(file => file.from === 'build/changelog.html' && file.to === 'CHANGELOG.html'));
     for (const name of ['ikev2-connect.ps1', 'Ikev2Credentials.cs']) {
@@ -161,6 +161,6 @@ async function main() {
     assert(nsis.includes('MUI_FINISHPAGE_LINK_LOCATION "$INSTDIR\\CHANGELOG.html"'));
     assert(nsis.includes('MUI_FINISHPAGE_RUN_FUNCTION "StartApp"'));
     assert(nsis.includes('${StdUtils.ExecShellAsUser} $0 "$launchLink" "open" "$1"'));
-    console.log('PASS 1.4.0 version, bundled safe changelog and finish-screen Run option');
+    console.log('PASS 1.4.1 version, bundled safe changelog and finish-screen Run option');
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });
