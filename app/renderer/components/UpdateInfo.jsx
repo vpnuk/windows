@@ -4,6 +4,7 @@ import { Layout, Progress } from 'antd';
 import ShieldImage from '@assets/shield.png';
 import '@components/index.css';
 import { useStore } from '@domain';
+import { t } from './i18n';
 
 const UpdateInfo = observer(() => {
     const settings = useStore().settings;
@@ -17,7 +18,7 @@ const UpdateInfo = observer(() => {
                             <img alt="vpnuk-shield" src={`${ShieldImage}`} />
                         </div>
                         <div className="column-content_block">
-                            <div className="column-content_block-title">UPDATE</div>
+                            <div className="column-content_block-title">{t('UPDATE')}</div>
                             <Progress
                                 type="line"
                                 status="active"
@@ -32,7 +33,7 @@ const UpdateInfo = observer(() => {
                                 style={{ marginTop: 15 }}
                             />
                             <div className="column-content_block-update_text">
-                                <h1>Release: {settings.update.info?.releaseName}</h1>
+                                <h1>{t('Release: {0}', settings.update.info?.releaseName || '')}</h1>
                                 <div dangerouslySetInnerHTML={{ __html: settings.update.info?.releaseNotes }} />
                             </div>
                         </div>

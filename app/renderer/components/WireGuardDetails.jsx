@@ -10,6 +10,7 @@ import { observer }      from 'mobx-react-lite';
 import '@components/index.css';
 import { useStore, ConnectionStore } from '@domain';
 import { settingsPath }  from '@modules/constants.js';
+import { t } from './i18n';
 
 const fs        = require('fs');
 const path      = require('path');
@@ -36,30 +37,25 @@ const WireGuardDetails = observer(() => {
             <div className="app-notification app-notification--info">
                 <span className="app-notification-icon">🔒</span>
                 <div className="app-notification-body">
-                    <h4>WireGuard — Auto-Connect</h4>
-                    <p>
-                        Your config is generated automatically when you click{' '}
-                        <strong>Connect</strong>. Each connection releases the previous
-                        device config and requests a new one. Disconnect removes the
-                        local config and releases the server-side config when reachable.
-                    </p>
+                    <h4>{t('WireGuard — Auto-Connect')}</h4>
+                    <p>{t('Your config is generated automatically when you click Connect. Each connection releases the previous device config and requests a new one. Disconnect removes the local config and releases the server-side config when reachable.')}</p>
 
                     {confExists && !serverMismatch && (
                         <p style={{ fontSize: 11, opacity: 0.7, margin: '4px 0 0' }}>
-                            Active config: <strong>{confName}</strong>
+                            {t('Active config:')} <strong>{confName}</strong>
                             {endpointIp ? ` · Endpoint ${endpointIp}` : ''}
                         </p>
                     )}
 
                     {serverMismatch && (
                         <p style={{ fontSize: 11, color: '#e67e22', margin: '4px 0 0' }}>
-                            ⚠ Config is for a different server ({endpointIp}) — will refresh on next Connect.
+                            ⚠ {t('Config is for a different server ({0}) — will refresh on next Connect.', endpointIp)}
                         </p>
                     )}
 
                     {!confExists && (
                         <p style={{ fontSize: 11, opacity: 0.6, margin: '4px 0 0' }}>
-                            No config saved yet — will be generated on Connect.
+                            {t('No config saved yet — will be generated on Connect.')}
                         </p>
                     )}
                 </div>
@@ -78,7 +74,7 @@ const WireGuardDetails = observer(() => {
                         padding: 0,
                     }}
                 >
-                    View / manage all WireGuard configs
+                    {t('View / manage all WireGuard configs')}
                 </button>
             </div>
         </div>

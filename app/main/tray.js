@@ -1,6 +1,7 @@
 const { Menu, Tray, nativeImage, shell } = require('electron');
 const { connectionStates } = require('../modules/constants');
 const path = require('path');
+const { tr } = require('./utils/i18n');
 
 const TAWK_URL  = 'https://tawk.to/chat/56bae5de496019e65d794d8f/default';
 const VPNUK_URL = 'https://www.vpnuk.net';
@@ -130,7 +131,7 @@ class AppTray {
         const busy = conn || this.#connStatus === connectionStates.connecting;
 
         const dot   = conn ? '●' : busy ? '◌' : '○';
-        const label = conn ? 'CONNECTED' : busy ? 'CONNECTING\u2026' : 'DISCONNECTED';
+        const label = tr(conn ? 'Connected' : busy ? 'Connecting' : 'Disconnected').toLocaleUpperCase();
 
         const items = [
             { label: `${dot}  ${label}`, enabled: false },
@@ -153,22 +154,25 @@ class AppTray {
         return items;
     }
 
+    // Redraw the menu after a language change.
+    refresh() { this.#rebuild(); }
+
     #rebuild() {
         const template = [
             // ── Status header ─────────────────────────────────────────────────
             ...this.#statusItems(),
 
             // ── App controls ──────────────────────────────────────────────────
-            { label: 'Show VPNUK', click: () => this.#onShow() },
+            { label: tr('Show VPNUK'), click: () => this.#onShow() },
             {
-                label: this.#inTaskbar ? 'Remove from Taskbar' : 'Show in Taskbar',
+                label: tr(this.#inTaskbar ? 'Remove from Taskbar' : 'Show in Taskbar'),
                 click: () => this.#onToggleTaskbar(),
             },
             { type: 'separator' },
 
             // ── External links ────────────────────────────────────────────────
-            { label: 'Live Help',        click: () => shell.openExternal(TAWK_URL)  },
-            { label: 'Visit VPNUK',      click: () => shell.openExternal(VPNUK_URL) },
+            { label: tr('Live Help'), click: () => shell.openExternal(TAWK_URL)  },
+            { label: tr('Visit VPNUK'), click: () => shell.openExternal(VPNUK_URL) },
         ];
 
         this.#tray.setContextMenu(Menu.buildFromTemplate(template));

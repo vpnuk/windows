@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { observer } from 'mobx-react-lite';
 import '@components/index.css';
 import { VpnType, settingsPath, settingsLink, wgConfSlug } from '@modules/constants.js';
+import { t } from './i18n';
 
 const fs = require('fs');
 
@@ -32,8 +33,8 @@ const ConfigEditor = observer(({ vpnType, profileId, serverType, serverDns, relo
             <div className="app-notification app-notification--info" style={{ marginTop: 12 }}>
                 <span className="app-notification-icon">ℹ️</span>
                 <div className="app-notification-body">
-                    <h4>Protected AmneziaWG configuration</h4>
-                    <p>VPNUK retrieves this configuration when you connect and protects it for the Windows tunnel service. It is removed from this PC and the server when you disconnect. Private keys are not shown or editable here.</p>
+                    <h4>{t('Protected AmneziaWG configuration')}</h4>
+                    <p>{t('VPNUK retrieves this configuration when you connect and protects it for the Windows tunnel service. It is removed from this PC and the server when you disconnect. Private keys are not shown or editable here.')}</p>
                 </div>
             </div>
         );
@@ -44,8 +45,8 @@ const ConfigEditor = observer(({ vpnType, profileId, serverType, serverDns, relo
             <div className="app-notification app-notification--info" style={{ marginTop: 12 }}>
                 <span className="app-notification-icon">ℹ️</span>
                 <div className="app-notification-body">
-                    <h4>No config file</h4>
-                    <p>{vpnType} connections use Windows built-in VPN — no config file to edit.</p>
+                    <h4>{t('No config file')}</h4>
+                    <p>{t('{0} connections use Windows built-in VPN — no config file to edit.', vpnType)}</p>
                 </div>
             </div>
         );
@@ -56,7 +57,7 @@ const ConfigEditor = observer(({ vpnType, profileId, serverType, serverDns, relo
         : <WgConfigEditor profileId={profileId} serverType={serverType} serverDns={serverDns} reloadKey={reloadKey} />;
 });
 
-const OvpnConfigEditor = () => {
+const OvpnConfigEditor = observer(() => {
     const [content, setContent] = useState('');
     const [saved, setSaved] = useState(false);
     const [error, setError] = useState('');
@@ -98,7 +99,7 @@ const OvpnConfigEditor = () => {
     return (
         <div className="config-editor-wrapper" style={{ paddingTop: 8 }}>
             <p style={{ color: '#6b8cad', fontSize: 12, margin: '0 0 6px' }}>
-                Editing: OpenVPN configuration (.ovpn)
+                {t('Editing: OpenVPN configuration (.ovpn)')}
             </p>
             <div style={{
                 background: 'rgba(255,193,7,0.08)',
@@ -110,9 +111,7 @@ const OvpnConfigEditor = () => {
                 marginBottom: 8,
                 lineHeight: 1.5,
             }}>
-                <strong>Note:</strong> Your custom DNS and MTU settings (set in the Connection tab) are sent
-                directly to OpenVPN each time you connect — they don&apos;t appear in this config file.
-                This file shows the base configuration only.
+                <strong>{t('Note:')}</strong> {t("Your custom DNS and MTU settings (set in the Connection tab) are sent directly to OpenVPN each time you connect — they don't appear in this config file. This file shows the base configuration only.")}
             </div>
             <textarea
                 className="config-editor-textarea"
@@ -123,22 +122,22 @@ const OvpnConfigEditor = () => {
             {error && (
                 <div className="app-notification app-notification--error">
                     <span className="app-notification-icon">🔴</span>
-                    <div className="app-notification-body"><p>{error}</p></div>
+                    <div className="app-notification-body"><p>{t(error)}</p></div>
                 </div>
             )}
             <div className="config-editor-actions">
                 <button className="form-button" onClick={handleSave}>
-                    {saved ? '✓ Saved' : 'Save'}
+                    {saved ? t('✓ Saved') : t('Save')}
                 </button>
                 <button className="form-button form-button--danger" onClick={handleRestoreDefaults}>
-                    Restore Defaults
+                    {t('Restore Defaults')}
                 </button>
             </div>
         </div>
     );
-};
+});
 
-const WgConfigEditor = ({ profileId, serverType, serverDns, reloadKey }) => {
+const WgConfigEditor = observer(({ profileId, serverType, serverDns, reloadKey }) => {
     const [content, setContent] = useState('');
     const [saved, setSaved] = useState(false);
     const [error, setError] = useState('');
@@ -169,8 +168,8 @@ const WgConfigEditor = ({ profileId, serverType, serverDns, reloadKey }) => {
             <div className="app-notification app-notification--info" style={{ marginTop: 12 }}>
                 <span className="app-notification-icon">ℹ️</span>
                 <div className="app-notification-body">
-                    <h4>No WireGuard config yet</h4>
-                    <p>Use the Profile tab to fetch your WireGuard configuration first.</p>
+                    <h4>{t('No WireGuard config yet')}</h4>
+                    <p>{t('Use the Profile tab to fetch your WireGuard configuration first.')}</p>
                 </div>
             </div>
         );
@@ -179,7 +178,7 @@ const WgConfigEditor = ({ profileId, serverType, serverDns, reloadKey }) => {
     return (
         <div className="config-editor-wrapper" style={{ paddingTop: 8 }}>
             <p style={{ color: '#6b8cad', fontSize: 12, margin: '0 0 8px' }}>
-                Editing: WireGuard configuration (.conf){serverDns ? ` for ${serverDns}` : ''}
+                {t('Editing: WireGuard configuration (.conf)')}{serverDns ? ` (${serverDns})` : ''}
             </p>
             <textarea
                 className="config-editor-textarea"
@@ -190,16 +189,16 @@ const WgConfigEditor = ({ profileId, serverType, serverDns, reloadKey }) => {
             {error && (
                 <div className="app-notification app-notification--error">
                     <span className="app-notification-icon">🔴</span>
-                    <div className="app-notification-body"><p>{error}</p></div>
+                    <div className="app-notification-body"><p>{t(error)}</p></div>
                 </div>
             )}
             <div className="config-editor-actions">
                 <button className="form-button" onClick={handleSave}>
-                    {saved ? '✓ Saved' : 'Save'}
+                    {saved ? t('✓ Saved') : t('Save')}
                 </button>
             </div>
         </div>
     );
-};
+});
 
 export default ConfigEditor;

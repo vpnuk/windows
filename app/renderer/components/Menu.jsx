@@ -19,6 +19,7 @@ import { Servers, useStore } from '@domain';
 import { isDev }           from '@app';
 import IpBypassSettings from './IpBypassSettings';
 import ConnectionLog from './ConnectionLog';
+import { t } from './i18n';
 
 const { TabPane }       = Tabs;
 const { ipcRenderer }   = require('electron');
@@ -28,7 +29,7 @@ const TAWK_URL = 'https://tawk.to/chat/56bae5de496019e65d794d8f/default';
 const annotateProviderLabels = providers =>
     Object.entries(providers).map(([, provider]) => ({
         value:      provider.label,
-        label:      provider.isDisabled ? `${provider.label} — Coming soon` : provider.label,
+        label:      provider.isDisabled ? t('{0} — Coming soon', provider.label) : provider.label,
         isDisabled: provider.isDisabled,
     }));
 
@@ -65,7 +66,7 @@ const Menu = observer(() => {
             {/* ── Type (left) + Profile (right) ──────────────────────────── */}
             <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', marginBottom: 8 }}>
                 <div style={{ flex: '0 0 42%' }}>
-                    <div className="form-label">Connection Type</div>
+                    <div className="form-label">{t('Connection Type')}</div>
                     <ValueSelector
                         options={vpnTypes}
                         value={vpnTypes.find(t => t.value === store.settings.vpnType)}
@@ -73,7 +74,7 @@ const Menu = observer(() => {
                     />
                 </div>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                    <div className="form-label">Profile</div>
+                    <div className="form-label">{t('Profile')}</div>
                     <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
                         <div style={{ flex: 1, minWidth: 0 }}>
                             <ValueSelector
@@ -83,7 +84,7 @@ const Menu = observer(() => {
                                 onChange={action(v => store.settings.profileId = v.id)}
                             />
                         </div>
-                        <button className="icon-btn" onClick={handleDelete} title="Delete profile">&times;</button>
+                        <button className="icon-btn" onClick={handleDelete} title={t('Delete profile')}>&times;</button>
                     </div>
                 </div>
             </div>
@@ -92,29 +93,29 @@ const Menu = observer(() => {
             <div style={{ display: 'flex', gap: 6, marginBottom: 4 }}>
                 <input
                     className="form-input"
-                    placeholder={"New profile name\u2026"}
+                    placeholder={t('New profile name…')}
                     value={newName}
                     onChange={e => setNewName(e.target.value)}
                     onKeyDown={e => e.key === 'Enter' && handleCreate()}
                     style={{ flex: 1 }}
                 />
-                <button className="form-button-sm" onClick={handleCreate}>+ Create</button>
+                <button className="form-button-sm" onClick={handleCreate}>{t('+ Create')}</button>
                 <button className="form-button-sm" onClick={() => {
                     try {
                         store.triggerPersist();
                         setSaveMessage('Profile saved to this PC.');
                     } catch (error) { setSaveMessage(`Save failed: ${error.message}`); }
-                }}>Save Profile</button>
+                }}>{t('Save Profile')}</button>
             </div>
-            {saveMessage && <p role="status">{saveMessage}</p>}
+            {saveMessage && <p role="status">{t(saveMessage)}</p>}
 
             {/* ── Tabs ───────────────────────────────────────────────────── */}
             <Tabs className="menu-tabs" defaultActiveKey="profile" onChange={setActiveTab} tabBarStyle={{ marginBottom: 0 }}>
-                <TabPane tab="Profile" key="profile">
+                <TabPane tab={t('Profile')} key="profile">
                     <ProfileTab logMsg={logMsg} setLogMsg={setLogMsg} />
                 </TabPane>
 
-                <TabPane tab="Connection" key="connection">
+                <TabPane tab={t('Connection')} key="connection">
                     <div style={{ paddingTop: 10 }}>
                         <ConnectionDetails />
                         {store.settings.vpnType === VpnType.OpenVPN.label   && <OvpnDetails />}
@@ -124,7 +125,7 @@ const Menu = observer(() => {
                     </div>
                 </TabPane>
 
-                <TabPane tab="Config" key="config">
+                <TabPane tab={t('Config')} key="config">
                     <ConfigEditor
                         vpnType={store.settings.vpnType}
                         profileId={profile.id}
@@ -134,21 +135,21 @@ const Menu = observer(() => {
                     />
                 </TabPane>
 
-                <TabPane tab="Shield" key="shield">
+                <TabPane tab={t('Shield')} key="shield">
                     <ShieldPanel />
                 </TabPane>
 
-                <TabPane tab="Log" key="log">
+                <TabPane tab={t('Log')} key="log">
                     <ConnectionLog profileId={profile.id} active={activeTab === 'log'} />
-                    {logMsg && <p role="alert" style={{ color: 'var(--text)' }}>{logMsg}</p>}
+                    {logMsg && <p role="alert" style={{ color: 'var(--text)' }}>{t(logMsg)}</p>}
                 </TabPane>
 
-                <TabPane tab="Live Help" key="livehelp">
+                <TabPane tab={t('Live Help')} key="livehelp">
                     <div style={{ paddingTop: 8, display: 'flex', flexDirection: 'column', gap: 6 }}>
                         <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
                             <button
                                 onClick={() => ipcRenderer.send('open-live-help')}
-                                title="Open chat in a separate window so you can navigate the app freely"
+                                title={t('Open chat in a separate window so you can navigate the app freely')}
                                 style={{
                                     fontSize: 11,
                                     padding: '3px 10px',
@@ -160,7 +161,7 @@ const Menu = observer(() => {
                                     userSelect: 'none',
                                 }}
                             >
-                                &uarr; Detach Chat
+                                &uarr; {t('Detach Chat')}
                             </button>
                         </div>
                         <webview
@@ -214,33 +215,33 @@ const ProfileTab = observer(({ logMsg, setLogMsg }) => {
                             className={`acct-tab${!isUserAccount ? ' acct-tab--active' : ''}`}
                             onClick={action(() => { profile.accountType = 'vpn'; })}
                         >
-                            VPN Account
+                            {t('VPN Account')}
                         </button>
                         <button
                             className={`acct-tab${isUserAccount ? ' acct-tab--active' : ''}`}
                             onClick={action(() => { profile.accountType = 'user'; })}
                         >
-                            User Account
+                            {t('User Account')}
                         </button>
                     </div>
 
                     {/* ── VPN Account credentials ─────────────────────────── */}
                     {!isUserAccount && (
                         <>
-                            <div className="form-label">Username</div>
+                            <div className="form-label">{t('Username')}</div>
                             <input
                                 className="form-input"
-                                placeholder="login"
+                                placeholder={t('login')}
                                 autoComplete="username"
                                 value={profile.credentials.login}
                                 onChange={action(e => profile.credentials.login = e.target.value.trim())}
                             />
-                            <div className="form-label" style={{ marginTop: 14 }}>Password</div>
+                            <div className="form-label" style={{ marginTop: 14 }}>{t('Password')}</div>
                             <div style={{ position: 'relative' }}>
                                 <input
                                     className="form-input"
                                     type={showPw ? 'text' : 'password'}
-                                    placeholder="password"
+                                    placeholder={t('password')}
                                     autoComplete="current-password"
                                     value={profile.credentials.password}
                                     onChange={action(e => profile.credentials.password = e.target.value.trim())}
@@ -248,7 +249,7 @@ const ProfileTab = observer(({ logMsg, setLogMsg }) => {
                                 />
                                 <span
                                     onClick={() => setShowPw(v => !v)}
-                                    title={showPw ? 'Hide password' : 'Show password'}
+                                    title={showPw ? t('Hide password') : t('Show password')}
                                     style={{
                                         position: 'absolute',
                                         right: 7,
@@ -298,8 +299,8 @@ const ProfileTab = observer(({ logMsg, setLogMsg }) => {
                         if (cat.length > 0) profile.server = cat[0];
                     })}
                 >
-                    <Radio.Button value="shared">Shared</Radio.Button>
-                    <Radio.Button value="dedicated">Dedicated</Radio.Button>
+                    <Radio.Button value="shared">{t('Shared')}</Radio.Button>
+                    <Radio.Button value="dedicated">{t('Dedicated')}</Radio.Button>
                     <Radio.Button value="dedicated11">1:1</Radio.Button>
                 </Radio.Group>
             </div>

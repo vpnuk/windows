@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Modal from 'react-modal';
 import { modalStyle } from '@styles';
+import { observer } from 'mobx-react-lite';
+import { t } from './i18n';
 
 const { verifyTwoFactor, resendTwoFactor } = require('./vpnukUserApi');
 
@@ -28,7 +30,7 @@ const linkStyle = {
 };
 
 // The challenge lives only in this component's memory and is discarded on close.
-const TwoFactorDialog = ({ initialChallenge, onVerified, onCancel, onRestart }) => {
+const TwoFactorDialog = observer(({ initialChallenge, onVerified, onCancel, onRestart }) => {
     const [challenge, setChallenge] = useState(initialChallenge);
     const [method,    setMethod]    = useState(initialChallenge.method);
     const [code,      setCode]      = useState('');
@@ -121,7 +123,7 @@ const TwoFactorDialog = ({ initialChallenge, onVerified, onCancel, onRestart }) 
         <Modal
             isOpen
             ariaHideApp={false}
-            contentLabel="Two-Factor Authentication"
+            contentLabel={t('Two-Factor Authentication')}
             onRequestClose={cancel}
             shouldCloseOnOverlayClick={false}
             shouldFocusAfterRender={false}
@@ -136,11 +138,11 @@ const TwoFactorDialog = ({ initialChallenge, onVerified, onCancel, onRestart }) 
             }}
         >
             <form onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: 8, color: '#d6e4f7' }}>
-                <div style={{ fontSize: 16, fontWeight: 700 }}>Two-Factor Authentication</div>
+                <div style={{ fontSize: 16, fontWeight: 700 }}>{t('Two-Factor Authentication')}</div>
                 <div style={{ fontSize: 12, color: '#6b8cad' }}>
-                    Your VPNUK account is protected by two-factor authentication.
+                    {t('Your VPNUK account is protected by two-factor authentication.')}
                 </div>
-                <label htmlFor="two-factor-code" style={{ fontSize: 12, margin: 0 }}>{METHODS[method].text}</label>
+                <label htmlFor="two-factor-code" style={{ fontSize: 12, margin: 0 }}>{t(METHODS[method].text)}</label>
                 <input
                     id="two-factor-code"
                     ref={input}
@@ -150,33 +152,33 @@ const TwoFactorDialog = ({ initialChallenge, onVerified, onCancel, onRestart }) 
                     inputMode={METHODS[method].numeric ? 'numeric' : 'text'}
                     autoComplete="one-time-code"
                     spellCheck={false}
-                    placeholder="Verification code"
+                    placeholder={t('Verification code')}
                     value={code}
                     onChange={e => { setCode(e.target.value); setError(''); }}
                     disabled={busy}
                 />
-                {error && <div role="alert" style={{ fontSize: 12, color: '#e74c3c' }}>{error}</div>}
-                {notice && <div role="status" style={{ fontSize: 12, color: '#1ACEB8' }}>{notice}</div>}
+                {error && <div role="alert" style={{ fontSize: 12, color: '#e74c3c' }}>{t(error)}</div>}
+                {notice && <div role="status" style={{ fontSize: 12, color: '#1ACEB8' }}>{t(notice)}</div>}
                 <button type="submit" className="form-button" disabled={busy || !code.trim() || secondsLeft('verify') > 0}
                     style={{ height: 34, fontSize: 13 }}>
-                    {busy ? 'Please wait…'
-                        : secondsLeft('verify') ? `Wait ${secondsLeft('verify')}s` : 'Verify and Sign In'}
+                    {busy ? t('Please wait…')
+                        : secondsLeft('verify') ? t('Wait {0}s', secondsLeft('verify')) : t('Verify and Sign In')}
                 </button>
                 {method === 'email' && (
                     <button type="button" style={linkStyle} disabled={busy || secondsLeft('resend') > 0} onClick={() => sendEmailCode('A new verification code has been sent. Please check your email.')}>
-                        {secondsLeft('resend') ? `Resend Code (${secondsLeft('resend')}s)` : 'Resend Code'}
+                        {secondsLeft('resend') ? t('Resend Code ({0}s)', secondsLeft('resend')) : t('Resend Code')}
                     </button>
                 )}
                 {challenge.methods.filter(other => other !== method).map(other => (
                     <button key={other} type="button" style={linkStyle} disabled={busy}
                         onClick={() => chooseMethod(other)}>
-                        {METHODS[other].link}
+                        {t(METHODS[other].link)}
                     </button>
                 ))}
-                <button type="button" style={{ ...linkStyle, color: '#6b8cad' }} onClick={cancel}>Cancel</button>
+                <button type="button" style={{ ...linkStyle, color: '#6b8cad' }} onClick={cancel}>{t('Cancel')}</button>
             </form>
         </Modal>
     );
-};
+});
 
 export default TwoFactorDialog;

@@ -21,7 +21,14 @@ const fresh = () => fs.mkdtempSync(path.join(os.tmpdir(), 'vpnuk-win-test-'));
 const folders = [];
 const temp = () => { const dir = fresh(); folders.push(dir); return dir; };
 
-function load(relative, mocks = {}, globals = {}) {
+// Screens and menus are tested in English, without the Electron-backed language store.
+const { translate } = require('../app/modules/i18n');
+const english = (text, ...args) => translate(text, 'en', args);
+const i18nStub = { t: english, tr: english };
+const languageMocks = { './i18n': i18nStub, '../i18n': i18nStub, './utils/i18n': i18nStub };
+
+function load(relative, overrides = {}, globals = {}) {
+    const mocks = { ...languageMocks, ...overrides };
     const filename = path.join(root, relative);
     const realRequire = createRequire(filename);
     const module = { exports: {} };

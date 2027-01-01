@@ -4,6 +4,7 @@ import { observer }                from 'mobx-react-lite';
 import { connectionStates }        from '@modules/constants.js';
 import { ConnectionStore, ConnectionLogStore, useStore } from '@domain';
 import { useConnectAction }        from './useConnectAction';
+import { t } from '../i18n';
 
 // ── Step-log panel styles ──────────────────────────────────────────────────────
 const PANEL_HEIGHT = 100;
@@ -71,7 +72,7 @@ const ConnectionButton = observer(() => {
     };
 
     const isConnected = ConnectionStore.state !== connectionStates.disconnected;
-    const label       = busy ? 'Preparing\u2026' : isConnected ? 'Disconnect' : 'Connect';
+    const label       = busy ? t('Preparing…') : isConnected ? t('Disconnect') : t('Connect');
 
     // Renewal URL: use the one stored in the log store (set with subscription ID when available)
     const expiredRenewalUrl = ConnectionLogStore.renewalUrl || 'https://www.vpnuk.net/my-account/subscriptions/';
@@ -91,8 +92,8 @@ const ConnectionButton = observer(() => {
                     height: 'auto',
                     minHeight: PANEL_HEIGHT,
                 }}>
-                    <strong style={{ display: 'block' }}>{'\u26a0'} Subscription Expired</strong>
-                    <span style={{ fontSize: 11 }}>Your VPNUK subscription is no longer active. Renew to continue using the VPN.</span>
+                    <strong style={{ display: 'block' }}>{'\u26a0'} {t('Subscription Expired')}</strong>
+                    <span style={{ fontSize: 11 }}>{t('Your VPNUK subscription is no longer active. Renew to continue using the VPN.')}</span>
                     <button
                         onClick={() => ipcRenderer.send('open-external', expiredRenewalUrl)}
                         style={{
@@ -108,7 +109,7 @@ const ConnectionButton = observer(() => {
                             alignSelf: 'flex-start',
                         }}
                     >
-                        Renew on VPNUK Website {'\u2192'}
+                        {t('Renew on VPNUK Website')} {'\u2192'}
                     </button>
                 </div>
             ) : errorMsg ? (
@@ -117,12 +118,12 @@ const ConnectionButton = observer(() => {
                     {stepLog.length > 0 && (
                         <div style={{ marginBottom: 4, opacity: 0.65, fontSize: 10 }}>
                             {stepLog.map((l, i) => (
-                                <span key={i} style={S.line}>{'\u2714 '}{l}</span>
+                                <span key={i} style={S.line}>{'\u2714 '}{t(l)}</span>
                             ))}
                         </div>
                     )}
-                    <strong style={{ display: 'block', marginBottom: 2 }}>{'\u26a0'} Error</strong>
-                    {errorMsg}
+                    <strong style={{ display: 'block', marginBottom: 2 }}>{'\u26a0'} {t('Error')}</strong>
+                    {t(errorMsg)}
                 </div>
                 {/* ── Live Help nudge — shown below error panel ── */}
                 <div style={{
@@ -147,7 +148,7 @@ const ConnectionButton = observer(() => {
                         <line x1="4.93" y1="19.07" x2="7.76" y2="16.24"/>
                         <line x1="16.24" y1="7.76" x2="19.07" y2="4.93"/>
                     </svg>
-                    Live Help is on hand if you continue to have problems — use the Live Help tab in the app settings or visit vpnuk.net.
+                    {t('Live Help is on hand if you continue to have problems — use the Live Help tab in the app settings or visit vpnuk.net.')}
                 </div>
                 </>
             ) : (
@@ -157,12 +158,12 @@ const ConnectionButton = observer(() => {
                             const isCurrent = i === stepLog.length - 1;
                             return (
                                 <span key={i} style={isCurrent ? { ...S.line, ...S.lineActive } : S.line}>
-                                    {isCurrent && busy ? '\u25b6 ' : '\u2714 '}{line}
+                                    {isCurrent && busy ? '\u25b6 ' : '\u2714 '}{t(line)}
                                 </span>
                             );
                         })
                     ) : (
-                        <span style={S.placeholder}>— ready —</span>
+                        <span style={S.placeholder}>— {t('ready')} —</span>
                     )}
                     <span ref={logEndRef} />
                 </div>

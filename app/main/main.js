@@ -183,6 +183,12 @@ if (cleanupOnly) {
 
         createWindow();
 
+        // Redraw native menus when the customer changes language.
+        require('electron').ipcMain.on('language-changed', () => {
+            tray?.refresh();
+            rebuildJumpList();
+        });
+
         // ── System tray ───────────────────────────────────────────────────────
         tray = new AppTray({
             onShow:          () => showWindow(),

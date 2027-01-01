@@ -2,10 +2,12 @@ import React from 'react';
 import { Layout } from 'antd';
 import ShieldImage from '@assets/shield.png';
 import '@components/index.css';
+import { observer } from 'mobx-react-lite';
+import { t } from './i18n';
 
 const { shell } = require('electron');
 
-const ForceUpdateScreen = ({ info }) => {
+const ForceUpdateScreen = observer(({ info }) => {
     const handleDownload = () => {
         shell.openExternal(info.url || 'https://vpnuk.net');
     };
@@ -22,10 +24,10 @@ const ForceUpdateScreen = ({ info }) => {
                                 <img alt="vpnuk-shield" src={ShieldImage} />
                                 <div style={{ textAlign: 'center', marginTop: 20, padding: '0 24px' }}>
                                     <div style={{ fontSize: 16, fontWeight: 600, color: '#d6e4f7', marginBottom: 10 }}>
-                                        A newer version of VPNUK is available
+                                        {t('A newer version of VPNUK is available')}
                                     </div>
                                     <div style={{ fontSize: 13, color: '#6b8cad', marginBottom: 28, lineHeight: 1.6 }}>
-                                        {info.message || 'Please download the latest version to continue.'}
+                                        {info.message || t('Please download the latest version to continue.')}
                                     </div>
                                     <button
                                         onClick={handleDownload}
@@ -42,7 +44,7 @@ const ForceUpdateScreen = ({ info }) => {
                                             marginBottom: 10,
                                         }}
                                     >
-                                        Download Latest Version
+                                        {t('Download Latest Version')}
                                     </button>
                                     <button
                                         onClick={() => window.close()}
@@ -57,7 +59,7 @@ const ForceUpdateScreen = ({ info }) => {
                                             width: '100%',
                                         }}
                                     >
-                                        Quit
+                                        {t('Quit')}
                                     </button>
                                 </div>
                             </div>
@@ -68,6 +70,6 @@ const ForceUpdateScreen = ({ info }) => {
             </Layout>
         </div>
     );
-};
+});
 
 export default ForceUpdateScreen;

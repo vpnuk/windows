@@ -4,6 +4,7 @@ import { Drawer } from 'antd';
 import '@components/index.css';
 import ShieldImage from '@assets/icon.png';
 import { Menu } from '@components';
+import { t } from './i18n';
 
 const Sidebar = observer(({ visible, setVisible }) =>
     <Drawer
@@ -21,13 +22,13 @@ const Sidebar = observer(({ visible, setVisible }) =>
     </Drawer>
 );
 
-const SettingsTitle = () => (
+const SettingsTitle = observer(() => (
     <div className="settings-button-modal">
         <img alt="vpnuk-logo" src={`${ShieldImage}`} style={{ width: 32, height: 32, filter: 'none' }} />
         <div>
-            <p>VPNUK Settings</p>
+            <p>{t('VPNUK Settings')}</p>
         </div>
     </div>
-);
+));
 
 export default Sidebar;

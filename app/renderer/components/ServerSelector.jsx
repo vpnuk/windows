@@ -13,6 +13,7 @@ import { observer }                  from 'mobx-react-lite';
 import ReactCountryFlag              from 'react-country-flag';
 import '@components/index.css';
 import { Servers, useStore }         from '@domain';
+import { t } from './i18n';
 
 const toIso = code => (code === 'UK' ? 'GB' : (code || '').toUpperCase());
 
@@ -45,7 +46,7 @@ const ServerSelector = observer(() => {
         <div ref={listRef} className="server-list">
             {catalog.length === 0 && (
                 <div style={{ padding: '12px 10px', fontSize: 11, color: 'var(--text-muted)', textAlign: 'center' }}>
-                    No servers available
+                    {t('No servers available')}
                 </div>
             )}
             {catalog.map((server, i) => {

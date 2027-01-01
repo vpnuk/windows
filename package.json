@@ -23,7 +23,7 @@
   "private": true,
   "fs": "empty",
   "scripts": {
-    "test:windows": "node tests/windows-1.3.9.cjs && node tests/windows-1.4.0.cjs && node tests/amneziawg-shield.cjs && node tests/two-factor.cjs",
+    "test:windows": "node tests/windows-1.3.9.cjs && node tests/windows-1.4.0.cjs && node tests/amneziawg-shield.cjs && node tests/two-factor.cjs && node tests/i18n.cjs",
     "react-build": "cross-env CI='' react-app-rewired build && node scripts/build-changelog.js",
     "nsis-plugin-copy": "xcopy /e /h /i .\\nsis\\Plugins\\* .\\build\\",
     "dotnet-build": "dotnet build VpnHelper\\VpnHelper.csproj -c Release -o .\\VpnHelper\\bin\\VpnHelper",

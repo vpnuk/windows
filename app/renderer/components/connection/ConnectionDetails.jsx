@@ -6,6 +6,7 @@ import '@components/index.css';
 import { optionsMtu, optionsAllowedIps, optionsAmneziaWGPorts, VpnType } from '@modules/constants.js';
 import { ValueSelector } from '@components';
 import { Dns, useStore } from '@domain';
+import { t } from '../i18n';
 
 const ConnectionDetails = observer(() => {
     const store   = useStore();
@@ -21,9 +22,9 @@ const ConnectionDetails = observer(() => {
 
             <div className="auto-connect-row">
                 <div>
-                    <label>Launch at Startup</label>
+                    <label>{t('Launch at Startup')}</label>
                     <br />
-                    <small>Start VPNUK with Windows</small>
+                    <small>{t('Start VPNUK with Windows')}</small>
                 </div>
                 <Switch
                     checked={store.settings.autoRun}
@@ -38,9 +39,9 @@ const ConnectionDetails = observer(() => {
 
             <div className="auto-connect-row">
                 <div>
-                    <label>Auto-Connect</label>
+                    <label>{t('Auto-Connect')}</label>
                     <br />
-                    <small>Connect automatically on app launch</small>
+                    <small>{t('Connect automatically on app launch')}</small>
                 </div>
                 <Switch
                     checked={store.settings.autoConnect}
@@ -51,9 +52,9 @@ const ConnectionDetails = observer(() => {
 
             <div className="auto-connect-row">
                 <div>
-                    <label>Kill Switch</label>
+                    <label>{t('Kill Switch')}</label>
                     <br />
-                    <small>Block all traffic if VPN disconnects</small>
+                    <small>{t('Block all traffic if VPN disconnects')}</small>
                 </div>
                 <Switch
                     checked={profile.details.killSwitchEnabled}
@@ -65,16 +66,16 @@ const ConnectionDetails = observer(() => {
             {/* DNS + MTU share a row */}
             <div style={{ display: 'flex', gap: 12 }}>
                 <div style={{ flex: 1 }}>
-                    <div className="form-titles" style={{ marginBottom: 6 }}>Custom DNS</div>
+                    <div className="form-titles" style={{ marginBottom: 6 }}>{t('Custom DNS')}</div>
                     <ValueSelector
-                        options={Dns.values}
+                        options={Dns.values} translated
                         value={profile.details.dns}
                         onChange={action(value => profile.details.dns = value)} />
                 </div>
                 <div style={{ flex: 1 }}>
-                    <div className="form-titles" style={{ marginBottom: 6 }}>Custom MTU</div>
+                    <div className="form-titles" style={{ marginBottom: 6 }}>{t('Custom MTU')}</div>
                     <ValueSelector
-                        options={optionsMtu}
+                        options={optionsMtu} translated
                         value={profile.details.mtu}
                         onChange={action(value => profile.details.mtu = value)} />
                 </div>
@@ -82,9 +83,9 @@ const ConnectionDetails = observer(() => {
 
             {isAwg && (
                 <div>
-                    <div className="form-titles" style={{ marginBottom: 6 }}>AmneziaWG UDP Port</div>
+                    <div className="form-titles" style={{ marginBottom: 6 }}>{t('AmneziaWG UDP Port')}</div>
                     <ValueSelector
-                        options={optionsAmneziaWGPorts}
+                        options={optionsAmneziaWGPorts} translated
                         value={optionsAmneziaWGPorts.find(o => o.value === String(profile.awgPort || '3478')) || optionsAmneziaWGPorts[0]}
                         onChange={action(option => { profile.awgPort = option.value; })}
                     />
@@ -94,9 +95,9 @@ const ConnectionDetails = observer(() => {
             {/* Allowed IPs — WireGuard only */}
             {isWg && (
                 <div>
-                    <div className="form-titles" style={{ marginBottom: 6 }}>Allowed IPs</div>
+                    <div className="form-titles" style={{ marginBottom: 6 }}>{t('Allowed IPs')}</div>
                     <ValueSelector
-                        options={optionsAllowedIps}
+                        options={optionsAllowedIps} translated
                         value={optionsAllowedIps.find(o => o.value === allowedIps.value) || optionsAllowedIps[0]}
                         onChange={action(opt => {
                             profile.details.allowedIps = {
@@ -108,7 +109,7 @@ const ConnectionDetails = observer(() => {
                     {isCustomAllowedIps && (
                         <input
                             className="form-input"
-                            placeholder="e.g. 10.0.0.0/8, 192.168.1.0/24"
+                            placeholder={t('e.g. 10.0.0.0/8, 192.168.1.0/24')}
                             value={allowedIps.customValue || ''}
                             onChange={action(e => {
                                 profile.details.allowedIps = {

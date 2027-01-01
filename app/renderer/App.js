@@ -23,6 +23,7 @@ import {
     WvpnOptions
 } from '@domain';
 import scheduler, { HOUR_MS } from '@modules/scheduler.js';
+import { t } from './components/i18n';
 const { ipcRenderer } = require('electron');
 const { ensureWgConfig } = require('./components/wgApi');
 
@@ -220,8 +221,8 @@ const App = observer(() => {
                             {notification.type === 'error' ? '\u{1F534}' : notification.type === 'warning' ? '\u26A0\uFE0F' : '\u2139\uFE0F'}
                         </span>
                         <div className="app-notification-body">
-                            {notification.title && <h4>{notification.title}</h4>}
-                            <p>{notification.message}</p>
+                            {notification.title && <h4>{t(notification.title)}</h4>}
+                            <p>{t(notification.message)}</p>
                         </div>
                     </div>
                 </div>
@@ -247,7 +248,7 @@ const App = observer(() => {
                     {updateBanner.ready ? (
                         <>
                             <span style={{ color: '#a0c4e8' }}>
-                                &#x2B06;&#xFE0F;&nbsp; VPNUK v{updateBanner.version} is ready to install
+                                &#x2B06;&#xFE0F;&nbsp; {t('VPNUK v{0} is ready to install', updateBanner.version)}
                             </span>
                             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                                 <button
@@ -258,7 +259,7 @@ const App = observer(() => {
                                         padding: '2px 12px', fontSize: 11,
                                         cursor: 'pointer', fontWeight: 600,
                                     }}
-                                >Restart Now</button>
+                                >{t('Restart Now')}</button>
                                 <button
                                     onClick={() => setUpdateBanner(null)}
                                     style={{
@@ -271,7 +272,7 @@ const App = observer(() => {
                         </>
                     ) : (
                         <>
-                            <span>&#x2B07;&#xFE0F;&nbsp; Downloading VPNUK v{updateBanner.version}&hellip;</span>
+                            <span>&#x2B07;&#xFE0F;&nbsp; {t('Downloading VPNUK v{0}…', updateBanner.version)}</span>
                             <span style={{ color: '#3a6a8a', minWidth: 32, textAlign: 'right' }}>
                                 {updateBanner.percent > 0 ? `${Math.round(updateBanner.percent)}%` : ''}
                             </span>
@@ -299,13 +300,13 @@ const App = observer(() => {
                 <div style={{ color: '#d6e4f7' }}>
                     <div style={{ fontSize: 28, marginBottom: 12 }}>&#x23F3;</div>
                     <div style={{ fontSize: 15, fontWeight: 600, marginBottom: 8 }}>
-                        Auto Connect Enabled
+                        {t('Auto Connect Enabled')}
                     </div>
                     <div style={{ fontSize: 13, color: '#6b8cad', marginBottom: 24, lineHeight: 1.5 }}>
-                        Waiting for an active internet connection&hellip;
+                        {t('Waiting for an active internet connection…')}
                         <br />
                         <span style={{ fontSize: 11, color: '#3d5a7a' }}>
-                            Will retry up to {AC_MAX_RETRIES} times every {AC_RETRY_DELAY / 1000}s
+                            {t('Will retry up to {0} times every {1}s', AC_MAX_RETRIES, AC_RETRY_DELAY / 1000)}
                         </span>
                     </div>
                     <button
@@ -326,7 +327,7 @@ const App = observer(() => {
                             cursor: 'pointer',
                         }}
                     >
-                        Cancel
+                        {t('Cancel')}
                     </button>
                 </div>
             </Modal>

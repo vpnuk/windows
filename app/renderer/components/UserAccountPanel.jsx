@@ -4,6 +4,7 @@ import { observer } from 'mobx-react-lite';
 import { ipcRenderer } from 'electron';
 import '@components/index.css';
 import TwoFactorDialog from './TwoFactorDialog';
+import { t } from './i18n';
 
 const { fetchToken, fetchSubscriptions, isSubActive, renewalUrl } = require('./vpnukUserApi');
 
@@ -24,15 +25,15 @@ const EyeOff = () => (
 const isSubDedicated = (sub) =>
     sub.type === 'Dedicated' || sub.type === 'dedicated' || sub.type === 'dedicated11';
 
-const subTypeLabel = (sub) => isSubDedicated(sub) ? 'Dedicated IP' : 'Shared IP';
+const subTypeLabel = (sub) => isSubDedicated(sub) ? t('Dedicated IP') : t('Shared IP');
 
 const subStatusLabel = (status) => {
     switch (status) {
-        case 'active':    return 'Active';
-        case 'on-hold':   return 'On Hold';
-        case 'cancelled': return 'Cancelled';
-        case 'expired':   return 'Expired';
-        default:          return status || 'Inactive';
+        case 'active':    return t('Active');
+        case 'on-hold':   return t('On Hold');
+        case 'cancelled': return t('Cancelled');
+        case 'expired':   return t('Expired');
+        default:          return status || t('Inactive');
     }
 };
 
@@ -151,12 +152,12 @@ const UserAccountPanel = observer(({ profile }) => {
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.06em',
                                    textTransform: 'uppercase', color: hasActive ? '#1ACEB8' : '#e6a817' }}>
-                        {hasActive ? '● Active' : '⚠ Expired'}
+                        {hasActive ? `● ${t('Active')}` : `⚠ ${t('Expired')}`}
                     </span>
                     <button onClick={handleSignOut}
                         style={{ background: 'transparent', border: 'none', color: '#6b8cad',
                                  fontSize: 11, cursor: 'pointer', padding: '0 2px' }}>
-                        Sign out
+                        {t('Sign out')}
                     </button>
                 </div>
                 <div style={{ fontSize: 12, color: '#d6e4f7', marginBottom: 1 }}>
@@ -201,7 +202,7 @@ const UserAccountPanel = observer(({ profile }) => {
                                                  color: '#000', border: 'none', borderRadius: 3,
                                                  cursor: 'pointer', fontWeight: 700, fontSize: 10 }}
                                     >
-                                        Renew on VPNUK Website &rarr;
+                                        {t('Renew on VPNUK Website')} &rarr;
                                     </button>
                                 )}
                             </div>
@@ -215,23 +216,23 @@ const UserAccountPanel = observer(({ profile }) => {
     // ── Sign-in form ──────────────────────────────────────────────────────────
     return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
-            <div className="form-label">Account Email</div>
+            <div className="form-label">{t('Account Email')}</div>
             <input
                 className="form-input"
                 type="email"
-                placeholder="you@example.com"
+                placeholder={t('you@example.com')}
                 autoComplete="email"
                 value={email}
                 onChange={e => { setEmail(e.target.value); setError(''); }}
                 disabled={signing}
             />
 
-            <div className="form-label" style={{ marginTop: 4 }}>Account Password</div>
+            <div className="form-label" style={{ marginTop: 4 }}>{t('Account Password')}</div>
             <div style={{ position: 'relative' }}>
                 <input
                     className="form-input"
                     type={showPw ? 'text' : 'password'}
-                    placeholder="password"
+                    placeholder={t('password')}
                     autoComplete="current-password"
                     value={password}
                     onChange={e => { setPassword(e.target.value); setError(''); }}
@@ -240,7 +241,7 @@ const UserAccountPanel = observer(({ profile }) => {
                     onKeyDown={e => e.key === 'Enter' && handleSignIn()}
                 />
                 <span onClick={() => setShowPw(v => !v)}
-                    title={showPw ? 'Hide password' : 'Show password'}
+                    title={showPw ? t('Hide password') : t('Show password')}
                     style={{ position: 'absolute', right: 7, top: '50%', transform: 'translateY(-50%)',
                              cursor: 'pointer', userSelect: 'none', lineHeight: 1,
                              color: showPw ? '#4a90d9' : '#aaa', fontSize: 15 }}>
@@ -252,13 +253,13 @@ const UserAccountPanel = observer(({ profile }) => {
                 <div style={{ background: 'rgba(231,76,60,0.12)', border: '1px solid rgba(231,76,60,0.35)',
                               borderRadius: 5, padding: '7px 10px', fontSize: 11, color: '#e74c3c',
                               lineHeight: 1.5, whiteSpace: 'pre-line' }}>
-                    {error}
+                    {t(error)}
                 </div>
             )}
 
             <button className="form-button" onClick={handleSignIn} disabled={signing}
                 style={{ marginTop: 4, height: 34, fontSize: 13 }}>
-                {signing ? 'Signing in…' : 'Sign In'}
+                {signing ? t('Signing in…') : t('Sign In')}
             </button>
 
             {pending && (
@@ -271,7 +272,7 @@ const UserAccountPanel = observer(({ profile }) => {
             )}
 
             <p style={{ margin: 0, fontSize: 10, color: '#6b8cad', textAlign: 'center', lineHeight: 1.4 }}>
-                Use your VPNUK account email &amp; password, not your VPN credentials
+                {t('Use your VPNUK account email & password, not your VPN credentials')}
             </p>
         </div>
     );

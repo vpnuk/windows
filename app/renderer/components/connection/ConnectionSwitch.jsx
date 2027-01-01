@@ -7,6 +7,7 @@ import '@components/index.css';
 import { connectionStates } from '@modules/constants.js';
 import { ConnectionStore, ConnectionLogStore, useStore } from '@domain';
 import { useConnectAction } from './useConnectAction';
+import { t } from '../i18n';
 
 const ConnectionSwitch = observer(() => {
     const profile = useStore().profiles.currentProfile;
@@ -35,7 +36,7 @@ const ConnectionSwitch = observer(() => {
                     disabled={busy}
                 />
             </CSSTransition>
-            <p>{ConnectionStore.state}</p>
+            <p>{t(ConnectionStore.state)}</p>
         </div>
     </>;
 });

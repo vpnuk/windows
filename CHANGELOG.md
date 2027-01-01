@@ -20,6 +20,10 @@
 - Added two-factor sign-in for User Accounts, using an authenticator app, email code or backup code.
 - Your User Account password is no longer saved on this PC.
 
+### Languages (new)
+- Added Spanish, French, German, Italian, Portuguese, Polish, Dutch, Russian, Chinese, Arabic, Hindi, Japanese and Turkish.
+- Added a language menu on the main screen. VPNUK can use your Windows language on first run.
+
 ### Interface
 - We have updated the user interface.
 

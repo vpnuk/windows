@@ -1,6 +1,7 @@
 'use strict';
 const { Notification, ipcMain } = require('electron');
 const { autoUpdater } = require('electron-updater');
+const { tr } = require('./utils/i18n');
 
 const isDev = process.env.ELECTRON_ENV === 'Dev';
 let _sender;
@@ -44,8 +45,8 @@ autoUpdater.on('update-downloaded', info => {
     _sender?.send('auto-update-ready', { version: info.version });
     try {
         new Notification({
-            title: 'VPNUK Update Ready',
-            body: `v${info.version} downloaded — restart VPNUK to install.`,
+            title: tr('VPNUK Update Ready'),
+            body: tr(`v${info.version} downloaded — restart VPNUK to install.`),
             silent: true,
         }).show();
     } catch {}

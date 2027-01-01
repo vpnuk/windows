@@ -25,6 +25,7 @@ const {
 } = require('./utils/routing');
 const { connectionStates, settingsPath, settingsFolder, VpnType } = require('../modules/constants');
 const { replaceVersionsEntry } = require('./utils/versions');
+const { tr } = require('./utils/i18n');
 const {
     checkRootCert,
     removeRootCert,
@@ -120,8 +121,8 @@ const showMessageBoxOnError = (error, title = 'Error', sender = null) => {
     } else {
         dialog.showMessageBoxSync({
             type: 'error',
-            title,
-            message: error.message || String(error)
+            title: tr(title),
+            message: tr(error.message || String(error))
         });
     }
 };
@@ -141,9 +142,9 @@ const closeConnection = async (beforeDisconnectCb = () => { }) => {
     if (dialog.showMessageBoxSync({
         type: 'warning',
         icon: path.join(__dirname, '../assets/icon.png'),
-        title: 'VPNUK',
-        message: 'VPN is active. Disconnect and exit?',
-        buttons: ['Disconnect & Exit', 'Cancel'],
+        title: tr('VPNUK'),
+        message: tr('VPN is active. Disconnect and exit?'),
+        buttons: [tr('Disconnect & Exit'), tr('Cancel')],
         cancelId: 1
     }) !== 1) {
         beforeDisconnectCb();
@@ -193,9 +194,9 @@ ipcMain.on('connection-start', async (event, args) => {
         if (dialog.showMessageBoxSync({
             type: 'question',
             icon: path.join(__dirname, '../assets/icon.png'),
-            title: 'VPNUK — AmneziaWG',
-            message: 'The verified AmneziaWG 3.1.0 tunnel engine is required.\nInstall it now? The standalone AmneziaWG window will remain closed.',
-            buttons: ['Install and Connect', 'Cancel'],
+            title: tr('VPNUK — AmneziaWG'),
+            message: tr('The verified AmneziaWG 3.1.0 tunnel engine is required.\nInstall it now? The standalone AmneziaWG window will remain closed.'),
+            buttons: [tr('Install and Connect'), tr('Cancel')],
             cancelId: 1,
         }) !== 0) return;
         try {
@@ -466,9 +467,9 @@ ipcMain.on('ovpn-update-request', async (event, arg) => {
     if (dialog.showMessageBoxSync({
         type: 'question',
         icon: path.join(__dirname, '../assets/icon.png'),
-        title: 'VPNUK Update',
-        message: `OpenVPN ${arg.version} update available.\nInstall now?`,
-        buttons: ['Install', 'Later'],
+        title: tr('VPNUK Update'),
+        message: tr(`OpenVPN ${arg.version} update available.\nInstall now?`),
+        buttons: [tr('Install'), tr('Later')],
         cancelId: 1
     }) !== 1) {
         vpnConnection?.type === 'OpenVPN' && (await vpnConnection?.disconnect());
@@ -482,18 +483,18 @@ ipcMain.on('ovpn-update-install', (event, arg) => {
         dialog.showMessageBoxSync({
             type: 'info',
             icon: path.join(__dirname, '../assets/icon.png'),
-            title: 'VPNUK Update',
-            message: code === 3010 ? 'OpenVPN updated successfully. Restart Windows to finish installing its driver.' : 'OpenVPN updated successfully.',
-            buttons: ['OK']
+            title: tr('VPNUK Update'),
+            message: tr(code === 3010 ? 'OpenVPN updated successfully. Restart Windows to finish installing its driver.' : 'OpenVPN updated successfully.'),
+            buttons: [tr('OK')]
         });
         replaceVersionsEntry('openvpn', arg.info);
         event.sender.send('ovpn-update-installed', true);
     } else {
         if (dialog.showMessageBoxSync({
             type: 'warning',
-            title: 'VPNUK Update',
-            message: 'OpenVPN update failed. Try again?',
-            buttons: ['Retry', 'Skip'],
+            title: tr('VPNUK Update'),
+            message: tr('OpenVPN update failed. Try again?'),
+            buttons: [tr('Retry'), tr('Skip')],
             cancelId: 1
         }) !== 1) {
             event.sender.send('ovpn-update-response', arg.info);
@@ -508,9 +509,9 @@ ipcMain.on('wg-update-request', async (event, arg) => {
     if (dialog.showMessageBoxSync({
         type: 'question',
         icon: path.join(__dirname, '../assets/icon.png'),
-        title: 'VPNUK — WireGuard',
-        message: 'WireGuard is not installed.\nInstall it now to use WireGuard connections?',
-        buttons: ['Install WireGuard', 'Skip'],
+        title: tr('VPNUK — WireGuard'),
+        message: tr('WireGuard is not installed.\nInstall it now to use WireGuard connections?'),
+        buttons: [tr('Install WireGuard'), tr('Skip')],
         cancelId: 1
     }) !== 1) {
         try {
@@ -596,7 +597,7 @@ ipcMain.on('open-wg-manage', () => {
     wgManageWindow = new BrowserWindow({
         width:  800,
         height: 600,
-        title:  'WireGuard Config Manager',
+        title:  tr('WireGuard Config Manager'),
         icon:   path.join(__dirname, '../../app/assets/icon.ico'),
         webPreferences: {
             nodeIntegration: false,
@@ -625,7 +626,7 @@ ipcMain.on('open-live-help', () => {
     liveHelpWindow = new BrowserWindow({
         width:  420,
         height: 600,
-        title:  'VPNUK Live Help',
+        title:  tr('VPNUK Live Help'),
         icon:   path.join(__dirname, '../../app/assets/icon.ico'),
         webPreferences: {
             nodeIntegration: false,

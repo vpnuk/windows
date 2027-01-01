@@ -17,6 +17,7 @@ import {
 } from '@modules/shield.js';
 import { ConnectionStore, useStore } from '@domain';
 import { useConnectAction } from './connection/useConnectAction';
+import { t } from './i18n';
 
 const { ipcRenderer } = require('electron');
 
@@ -153,10 +154,10 @@ const ShieldPanel = observer(() => {
         : buildDisconnectedShieldState(toJS(profile));
     const statusColor = STATUS_COLORS[displayState.status] || '#90b8f8';
     const selectedLabel = enableAll.allEnabled
-        ? 'All 4 selected'
+        ? t('All 4 selected')
         : enableAll.noneEnabled
-            ? '0 of 4 selected'
-            : `${enableAll.selectedCount} of 4 selected`;
+            ? t('{0} of 4 selected', 0)
+            : t('{0} of 4 selected', enableAll.selectedCount);
 
     return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, paddingTop: 10 }}>
@@ -171,8 +172,8 @@ const ShieldPanel = observer(() => {
                 border: '1px solid rgba(255,255,255,0.1)',
             }}>
                 <div>
-                    <div style={{ fontSize: 12, fontWeight: 600 }}>VPNUK Shield</div>
-                    <div style={{ fontSize: 11, opacity: 0.75 }}>Selected: {selectedLabel}</div>
+                    <div style={{ fontSize: 12, fontWeight: 600 }}>{t('VPNUK Shield')}</div>
+                    <div style={{ fontSize: 11, opacity: 0.75 }}>{t('Selected: {0}', selectedLabel)}</div>
                 </div>
                 <div style={{ textAlign: 'right' }}>
                     <span
@@ -187,7 +188,7 @@ const ShieldPanel = observer(() => {
                             background: statusColor,
                         }}
                     >
-                        {displayState.status}
+                        {t(displayState.status)}
                     </span>
                 </div>
             </div>
@@ -201,7 +202,7 @@ const ShieldPanel = observer(() => {
                     border: '1px solid rgba(243, 156, 18, 0.35)',
                     color: '#f5cba7',
                 }}>
-                    {displayState.reason}
+                    {t(displayState.reason)}
                 </div>
             )}
 
@@ -218,13 +219,13 @@ const ShieldPanel = observer(() => {
                     border: '1px solid rgba(243, 156, 18, 0.4)',
                     fontSize: 11,
                 }}>
-                    <span>Custom DNS is active and overrides VPNUK Shield.</span>
+                    <span>{t('Custom DNS is active and overrides VPNUK Shield.')}</span>
                     <button
                         type="button"
                         className="form-button-sm"
                         onClick={handleSwitchToShield}
                     >
-                        Switch to VPNUK Shield
+                        {t('Switch to VPNUK Shield')}
                     </button>
                 </div>
             )}
@@ -241,13 +242,13 @@ const ShieldPanel = observer(() => {
                     border: '1px solid rgba(74, 144, 217, 0.35)',
                     fontSize: 11,
                 }}>
-                    <span>Previous Custom DNS saved ({shield.savedCustomDns.label || 'Custom'}).</span>
+                    <span>{t('Previous Custom DNS saved ({0}).', shield.savedCustomDns.label || t('Custom'))}</span>
                     <button
                         type="button"
                         className="form-button-sm"
                         onClick={handleRestoreCustomDns}
                     >
-                        Restore Custom DNS
+                        {t('Restore Custom DNS')}
                     </button>
                 </div>
             )}
@@ -255,7 +256,7 @@ const ShieldPanel = observer(() => {
             {/* Derived Enable All master switch */}
             <div className="auto-connect-row">
                 <div>
-                    <label htmlFor="shield-enable-all">Enable All Protection</label>
+                    <label htmlFor="shield-enable-all">{t('Enable All Protection')}</label>
                     <br />
                     <small>{selectedLabel}</small>
                 </div>
@@ -274,17 +275,17 @@ const ShieldPanel = observer(() => {
                 return (
                     <div className="auto-connect-row" key={mod.key}>
                         <div style={{ paddingRight: 8 }}>
-                            <label htmlFor={`shield-${mod.key}`}>{mod.label}</label>
+                            <label htmlFor={`shield-${mod.key}`}>{t(mod.label)}</label>
                             <span style={{
                                 marginLeft: 8,
                                 fontSize: 10,
                                 opacity: 0.85,
                                 color: STATUS_COLORS[modState] || '#90b8f8',
                             }}>
-                                {modState}
+                                {t(modState)}
                             </span>
                             <br />
-                            <small>{mod.description}</small>
+                            <small>{t(mod.description)}</small>
                         </div>
                         <Switch
                             id={`shield-${mod.key}`}
@@ -303,7 +304,7 @@ const ShieldPanel = observer(() => {
                         className="form-button-sm"
                         onClick={() => ipcRenderer.send('shield-verify-now', toJS(profile))}
                     >
-                        Re-verify Shield
+                        {t('Re-verify Shield')}
                     </button>
                 </div>
             )}

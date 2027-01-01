@@ -1,4 +1,5 @@
 const { app } = require('electron');
+const { tr } = require('./i18n');
 
 const TAWK_URL  = 'https://tawk.to/chat/56bae5de496019e65d794d8f/default';
 const VPNUK_URL = 'https://www.vpnuk.net';
@@ -15,14 +16,14 @@ function _rebuild() {
     const parts = [dot];
     if (_status === 'connected' && _vpnType) parts.push(_vpnType);
     if (_status === 'connected' && _server)  parts.push(_server);
-    const statusStr = _status === 'connecting' ? '◌ Connecting…'
+    const statusStr = _status === 'connecting' ? `◌ ${tr('Connecting')}…`
                     : parts.join('  ·  ');
 
     const tasks = [
         {
             program:     process.execPath,
             arguments:   '--show',
-            title:       `Show VPNUK  (${statusStr})`,
+            title:       tr(`Show VPNUK  (${statusStr})`),
             description: 'Open the VPNUK app',
             iconPath:    process.execPath,
             iconIndex:   0,
@@ -30,7 +31,7 @@ function _rebuild() {
         {
             program:     process.execPath,
             arguments:   '--live-help',
-            title:       'Live Help',
+            title:       tr('Live Help'),
             description: 'Open VPNUK live chat support',
             iconPath:    process.execPath,
             iconIndex:   0,
@@ -38,7 +39,7 @@ function _rebuild() {
         {
             program:     process.execPath,
             arguments:   '--visit-vpnuk',
-            title:       'Visit VPNUK Website',
+            title:       tr('Visit VPNUK Website'),
             description: 'Open vpnuk.net in your browser',
             iconPath:    process.execPath,
             iconIndex:   0,

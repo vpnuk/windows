@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
+import { observer } from 'mobx-react-lite';
+import { t } from './i18n';
 const { ipcRenderer } = require('electron');
 
-export default function ConnectionLog({ profileId, active }) {
+export default observer(function ConnectionLog({ profileId, active }) {
     const [text, setText] = useState('');
     const [error, setError] = useState('');
     const [revision, setRevision] = useState(0);
@@ -33,14 +35,14 @@ export default function ConnectionLog({ profileId, active }) {
     return (
         <div style={{ paddingTop: 10 }}>
             <p style={{ color: 'var(--text-muted)', fontSize: 12 }}>
-                Profile connection log, including native WireGuard tunnel diagnostics.
+                {t('Profile connection log, including native WireGuard tunnel diagnostics.')}
             </p>
             <div style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
-                <button className="form-button-sm" onClick={() => setRevision(value => value + 1)}>Refresh</button>
-                <button className="form-button-sm" onClick={() => ipcRenderer.send('log-open', profileId)}>Open Connection Log</button>
+                <button className="form-button-sm" onClick={() => setRevision(value => value + 1)}>{t('Refresh')}</button>
+                <button className="form-button-sm" onClick={() => ipcRenderer.send('log-open', profileId)}>{t('Open Connection Log')}</button>
             </div>
-            {error && <p role="alert" style={{ color: 'var(--text)' }}>{error}</p>}
-            <pre aria-label="Connection log" tabIndex={0} style={{
+            {error && <p role="alert" style={{ color: 'var(--text)' }}>{t(error)}</p>}
+            <pre aria-label={t('Connection log')} tabIndex={0} style={{
                 color: 'var(--text)', background: 'var(--panel, #0d1422)',
                 border: '1px solid #415573', borderRadius: 8, padding: 10,
                 height: 260, overflow: 'auto', whiteSpace: 'pre-wrap',
@@ -48,4 +50,4 @@ export default function ConnectionLog({ profileId, active }) {
             }}>{text || 'No log yet — connect first to generate one.'}</pre>
         </div>
     );
-}
+});
